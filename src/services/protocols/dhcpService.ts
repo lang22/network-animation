@@ -1,10 +1,9 @@
-// DHCP（DORA）租约分配：节点布局 + 步骤脚本
+﻿// DHCP（DORA）租约分配：复用统一的局域网拓扑 + 步骤脚本
 import { FlowNode, FlowStep } from '@/types/flowTypes';
+import { topologyNodes } from './topology';
 
-export const DHCP_NODES: FlowNode[] = [
-  { id: 'client', label: '💻 客户端', detail: '刚接入网络', x: 20, y: 50, tone: 'client' },
-  { id: 'server', label: '🛰 DHCP 服务器', detail: '192.168.1.1', x: 80, y: 50, tone: 'server' },
-];
+/** 与 DNS / ARP 共用同一张拓扑图 */
+export const DHCP_NODES: FlowNode[] = topologyNodes();
 
 export interface DhcpLease {
   ip: string;
@@ -29,29 +28,29 @@ export function buildDhcpExchange(): FlowStep[] {
   return [
     {
       id: 'discover',
-      from: 'client',
-      to: 'server',
+      from: 'hostA',
+      to: 'dhcpServer',
       label: 'DHCP Discover（广播）',
       detail: '客户端还没有 IP，向 255.255.255.255 广播寻找服务器',
     },
     {
       id: 'offer',
-      from: 'server',
-      to: 'client',
+      from: 'dhcpServer',
+      to: 'hostA',
       label: 'DHCP Offer',
       detail: `服务器提供一个可用地址 ${lease.ip}/${lease.mask}`,
     },
     {
       id: 'request',
-      from: 'client',
-      to: 'server',
+      from: 'hostA',
+      to: 'dhcpServer',
       label: 'DHCP Request（广播）',
       detail: `客户端正式请求 ${lease.ip}，同时告知其他服务器已选定`,
     },
     {
       id: 'ack',
-      from: 'server',
-      to: 'client',
+      from: 'dhcpServer',
+      to: 'hostA',
       label: 'DHCP ACK',
       detail: `确认租约：网关 ${lease.gateway}、DNS ${lease.dns}、租期 ${lease.leaseHours} 小时`,
     },
@@ -73,15 +72,15 @@ export function buildDhcpRenew(): FlowStep[] {
   return [
     {
       id: 'renew-request',
-      from: 'client',
-      to: 'server',
+      from: 'hostA',
+      to: 'dhcpServer',
       label: 'DHCP Request（续租）',
       detail: `租期过半（T1 = ${lease.leaseHours / 2} 小时），客户端单播向原服务器请求续租`,
     },
     {
       id: 'renew-ack',
-      from: 'server',
-      to: 'client',
+      from: 'dhcpServer',
+      to: 'hostA',
       label: 'DHCP ACK（续租）',
       detail: `续租成功，租期重新计时 ${lease.leaseHours} 小时，仍保持 BOUND`,
     },
@@ -93,10 +92,11 @@ export function buildDhcpRelease(): FlowStep[] {
   return [
     {
       id: 'release',
-      from: 'client',
-      to: 'server',
+      from: 'hostA',
+      to: 'dhcpServer',
       label: 'DHCP Release',
       detail: `客户端主动释放 ${DHCP_LEASE.ip}，服务器把地址标记为可用，客户端回到 INIT`,
     },
   ];
 }
+

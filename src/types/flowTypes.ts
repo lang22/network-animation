@@ -1,4 +1,4 @@
-// DNS / DHCP 共用的「节点 + 消息步骤」模型
+// DNS / DHCP / ARP 共用的「节点 + 消息步骤」模型
 
 export interface FlowNode {
   id: string;
@@ -8,6 +8,16 @@ export interface FlowNode {
   x: number;
   y: number;
   tone: 'client' | 'server' | 'infra';
+}
+
+/** 画布上的逻辑分区（局域网 / 互联网） */
+export interface FlowZone {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
 export interface FlowStep {

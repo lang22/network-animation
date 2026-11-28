@@ -54,13 +54,18 @@
 8. **响应状态码** — 200 / 404 / 500 可切换，报文正文随状态码变化
 9. **事件日志 + 速度** — 0.5x / 1x / 2x，日志记录握手、请求发出、服务器处理、响应返回
 
+### 统一网络拓扑（DNS / DHCP / ARP 共用）
+
+1. **一张图三个协议** — `topology.ts` 定义局域网（主机 A/B/C、交换机、DHCP 服务器）与互联网（本地 DNS、根、TLD、权威）两块分区，三页复用同一份节点表
+2. **分区可视化** — `FlowCanvas` 支持 `zones`，画布上画出虚线分区和「局域网 192.168.1.0/24」「互联网」标签
+3. **角色着色** — 主机绿、服务器蓝、基础设施紫；消息经过的节点高亮
+
 ### DNS 协议模拟器 (`/protocol/dns`)
 
-1. **递归解析全过程** — 浏览器 → 本地 DNS → 根 → 顶级域 → 权威服务器，共 8 条问答消息，每步在画布上飞一次
-2. **节点可视化** — 五个节点按角色着色（客户端绿 / 基础设施紫 / 服务器蓝），消息经过的节点高亮
-3. **结果与缓存** — 解析完成后展示 A/AAAA 记录、TTL、权威服务器，并给出「本机缓存」提示
-4. **缓存命中演示** — 解析完成后再点「再次解析」，只走客户端 ↔ 本地 DNS 两跳，对比递归的 8 步
-5. **可调参数** — 域名、记录类型（A/AAAA）、速度
+1. **递归解析全过程** — 主机 A → 本地 DNS → 根 → 顶级域 → 权威服务器，共 8 条问答消息，每步在画布上飞一次
+2. **结果与缓存** — 解析完成后展示 A/AAAA 记录、TTL、权威服务器，并给出「本机缓存」提示
+3. **缓存命中演示** — 解析完成后再点「再次解析」，只走主机 ↔ 本地 DNS 两跳，对比递归的 8 步
+4. **可调参数** — 域名、记录类型（A/AAAA）、速度
 
 ### DHCP 协议模拟器 (`/protocol/dhcp`)
 
@@ -162,6 +167,20 @@ src/
   70    │  传输/挥手     │  DATA_ACK / FIN2
   80    │  挥手          │  ACK2
 ```
+
+## 最近修改 (2026-11-28)
+
+### 统一局域网拓扑
+
+1. **共享节点表** — 新增 `src/services/protocols/topology.ts`：局域网分区（主机 A/B/C、交换机、DHCP 服务器）+ 互联网分区（本地 DNS、根、TLD、权威），`topologyNodes()` 返回副本防止页面改动共享数据
+2. **FlowCanvas 支持分区** — 新增 `zones` 属性，画布绘制虚线分区框和标签；三个协议页面都传同一份 `TOPOLOGY_ZONES`
+3. **步骤 id 统一** — DNS 的 `client/resolver/root/tld/auth`、DHCP 的 `client/server`、ARP 的 `a/b/c` 全部对齐为 `hostA/localDns/rootDns/tldDns/authDns/dhcpServer/hostB/hostC`
+4. **布局微调** — 节点宽度 132 → 120px，本地 DNS 上移到 y=32，避免 DNS 查询包横穿 DHCP 服务器节点
+5. **测试** — 新增 `topology.test.ts`（共享 id、分区、不可变、坐标、脚本引用），共 121 个
+
+### 验证
+
+- headless：三页画布节点与分区完全一致；DNS 查询包从主机 A 斜飞向本地 DNS 并跨过分区边界；ARP 广播仍同时飞向 B/C；`verify:ui` 全部通过
 
 ## 最近修改 (2026-11-14)
 
@@ -415,6 +434,7 @@ TCP 模块告一段落，HTTP 后续开发切到 `feature/http-protocol` 分支�
 | DHCP 页面 | `src/components/Dhcp/DhcpVisualizer.tsx` |
 | ARP 页面 | `src/components/Arp/ArpVisualizer.tsx` |
 | ARP 脚本 | `src/services/protocols/arpService.ts` |
+| 共享拓扑 | `src/services/protocols/topology.ts`（三页共用节点与分区） |
 | DNS 脚本 | `src/services/protocols/dnsService.ts` |
 | DHCP 脚本 | `src/services/protocols/dhcpService.ts` |
 | 步骤动画引擎 | `src/hooks/useStepFlow.ts` + `src/components/Flow/FlowCanvas.tsx` |
@@ -425,7 +445,7 @@ TCP 模块告一段落，HTTP 后续开发切到 `feature/http-protocol` 分支�
 npm install          # 安装依赖
 npm run dev          # 开发服务器 http://localhost:3000
 npm run build        # 生产构建
-npm test             # 运行测试 (116 tests)
+npm test             # 运行测试 (121 tests)
 npm run lint         # ESLint 检查
 npm run test:coverage # 覆盖率（逻辑层门槛）
 npm run verify:ui    # 需要先 npm start：截图验收布局与快重传

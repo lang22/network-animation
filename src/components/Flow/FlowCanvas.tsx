@@ -1,7 +1,7 @@
-import React from 'react';
+﻿import React from 'react';
 import styled, { keyframes } from 'styled-components';
 import { darkTheme } from '@/styles/theme';
-import { FlowNode, FlowPacket } from '@/types/flowTypes';
+import { FlowNode, FlowPacket, FlowZone } from '@/types/flowTypes';
 
 const CanvasPanel = styled.div`
   position: relative; overflow: hidden;
@@ -12,9 +12,21 @@ const CanvasPanel = styled.div`
     radial-gradient(circle at 80% 70%, rgba(124,58,237,0.06), transparent 40%);
 `;
 
+const Zone = styled.div`
+  position: absolute; border: 1px dashed rgba(255,255,255,0.14);
+  border-radius: 14px; background: rgba(255,255,255,0.02);
+  pointer-events: none; z-index: 1;
+`;
+const ZoneLabel = styled.div`
+  position: absolute; top: 8px; left: 14px;
+  font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+  color: ${darkTheme.colors.textMuted};
+  font-family: 'JetBrains Mono', monospace;
+`;
+
 const NodeBox = styled.div<{ $tone: FlowNode['tone']; $active: boolean }>`
   position: absolute; transform: translate(-50%, -50%);
-  width: 132px; padding: 12px 10px; border-radius: 12px;
+  width: 120px; padding: 12px 8px; border-radius: 12px;
   text-align: center; color: #fff; z-index: 10;
   border: 1px solid ${({ $active }) => $active ? darkTheme.colors.primary : 'rgba(255,255,255,0.14)'};
   box-shadow: ${({ $active }) => $active ? `0 0 18px ${darkTheme.colors.glow}` : '0 4px 14px rgba(0,0,0,0.35)'};
@@ -61,9 +73,11 @@ const Legend = styled.div`
 interface FlowCanvasProps {
   nodes: FlowNode[];
   packet: FlowPacket | null;
+  /** 可选的逻辑分区（局域网 / 互联网） */
+  zones?: FlowZone[];
 }
 
-const FlowCanvas: React.FC<FlowCanvasProps> = ({ nodes, packet }) => {
+const FlowCanvas: React.FC<FlowCanvasProps> = ({ nodes, packet, zones = [] }) => {
   const from = packet ? nodes.find(node => node.id === packet.step.from) : undefined;
   const targetIds = packet
     ? (Array.isArray(packet.step.to) ? packet.step.to : [packet.step.to])
@@ -80,6 +94,17 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({ nodes, packet }) => {
 
   return (
     <CanvasPanel data-testid="flow-canvas">
+      {zones.map(zone => (
+        <Zone
+          key={zone.id}
+          style={{
+            left: `${zone.x}%`, top: `${zone.y}%`, width: `${zone.w}%`, height: `${zone.h}%`,
+          }}
+        >
+          <ZoneLabel>{zone.label}</ZoneLabel>
+        </Zone>
+      ))}
+
       {nodes.map(node => (
         <NodeBox
           key={node.id}
@@ -112,3 +137,4 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({ nodes, packet }) => {
 };
 
 export default FlowCanvas;
+

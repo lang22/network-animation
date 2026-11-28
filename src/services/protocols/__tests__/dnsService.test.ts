@@ -1,13 +1,13 @@
-import { DNS_NODES, buildCachedLookup, buildDnsLookup } from '../dnsService';
+﻿import { DNS_NODES, buildCachedLookup, buildDnsLookup } from '../dnsService';
 
 describe('dnsService', () => {
   it('builds the recursive lookup from client to answer', () => {
     const { steps, answer } = buildDnsLookup('example.com', 'A');
 
     expect(steps).toHaveLength(8);
-    expect(steps[0].from).toBe('client');
-    expect(steps[0].to).toBe('resolver');
-    expect(steps[steps.length - 1].to).toBe('client');
+    expect(steps[0].from).toBe('hostA');
+    expect(steps[0].to).toBe('localDns');
+    expect(steps[steps.length - 1].to).toBe('hostA');
     expect(answer.domain).toBe('example.com');
     expect(answer.type).toBe('A');
     expect(answer.value).toBe('93.184.216.34');
@@ -41,10 +41,11 @@ describe('dnsService', () => {
     const steps = buildCachedLookup(answer);
 
     expect(steps).toHaveLength(2);
-    expect(steps[0].from).toBe('client');
-    expect(steps[0].to).toBe('resolver');
-    expect(steps[1].to).toBe('client');
+    expect(steps[0].from).toBe('hostA');
+    expect(steps[0].to).toBe('localDns');
+    expect(steps[1].to).toBe('hostA');
     expect(steps[0].detail).toContain('缓存命中');
     expect(steps[1].label).toContain(answer.value);
   });
 });
+

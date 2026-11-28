@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import styled from 'styled-components';
 import Header from '@/components/Layout/Header';
 import FlowCanvas from '@/components/Flow/FlowCanvas';
+import { TOPOLOGY_ZONES } from '@/services/protocols/topology';
 import { useStepFlow } from '@/hooks/useStepFlow';
 import {
   DHCP_LEASE, DHCP_NODES, DHCP_STATES, buildDhcpExchange, buildDhcpRelease,
@@ -86,7 +87,7 @@ const DhcpVisualizer: React.FC = () => {
           </PanelC>
         </Panel>
 
-        <FlowCanvas nodes={DHCP_NODES} packet={flow.packet} />
+        <FlowCanvas nodes={DHCP_NODES} packet={flow.packet} zones={TOPOLOGY_ZONES} />
 
         <Panel>
           <PanelH>📄 租约信息</PanelH>
@@ -136,3 +137,4 @@ const DhcpVisualizer: React.FC = () => {
 };
 
 export default DhcpVisualizer;
+

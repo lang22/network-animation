@@ -1,5 +1,6 @@
-// ARP：局域网内把 IP 解析成 MAC
+// ARP：局域网内把 IP 解析成 MAC（复用统一拓扑）
 import { FlowNode, FlowStep } from '@/types/flowTypes';
+import { topologyNodes } from './topology';
 
 export const BROADCAST_MAC = 'FF:FF:FF:FF:FF:FF';
 
@@ -11,22 +12,13 @@ export interface ArpHost {
 }
 
 export const ARP_HOSTS_INFO: ArpHost[] = [
-  { id: 'a', name: '主机 A', ip: '192.168.1.10', mac: 'aa:bb:cc:00:00:01' },
-  { id: 'b', name: '主机 B', ip: '192.168.1.20', mac: 'aa:bb:cc:00:00:02' },
-  { id: 'c', name: '主机 C', ip: '192.168.1.30', mac: 'aa:bb:cc:00:00:03' },
+  { id: 'hostA', name: '主机 A', ip: '192.168.1.10', mac: 'aa:bb:cc:00:00:01' },
+  { id: 'hostB', name: '主机 B', ip: '192.168.1.20', mac: 'aa:bb:cc:00:00:02' },
+  { id: 'hostC', name: '主机 C', ip: '192.168.1.30', mac: 'aa:bb:cc:00:00:03' },
 ];
 
-export const ARP_NODES: FlowNode[] = [
-  {
-    id: 'a', label: '💻 主机 A', detail: '192.168.1.10\naa:bb:cc:00:00:01', x: 12, y: 50, tone: 'client',
-  },
-  {
-    id: 'b', label: '💻 主机 B', detail: '192.168.1.20\naa:bb:cc:00:00:02', x: 55, y: 20, tone: 'server',
-  },
-  {
-    id: 'c', label: '💻 主机 C', detail: '192.168.1.30\naa:bb:cc:00:00:03', x: 55, y: 80, tone: 'server',
-  },
-];
+/** 与 DNS / DHCP 共用同一张拓扑图 */
+export const ARP_NODES: FlowNode[] = topologyNodes();
 
 export interface ArpResult {
   requesterIp: string;
@@ -37,7 +29,7 @@ export interface ArpResult {
   broadcastMac: string;
 }
 
-export type ArpTargetId = 'b' | 'c';
+export type ArpTargetId = 'hostB' | 'hostC';
 
 /** 构造一次「广播询问 → 单播应答 → 发数据帧」的 ARP 流程 */
 export function buildArpExchange(targetId: ArpTargetId): {

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import Header from '@/components/Layout/Header';
 import FlowCanvas from '@/components/Flow/FlowCanvas';
+import { TOPOLOGY_ZONES } from '@/services/protocols/topology';
 import { useStepFlow } from '@/hooks/useStepFlow';
 import {
   ARP_HOSTS_INFO, ARP_NODES, ArpResult, ArpTargetId, buildArpExchange,
@@ -12,7 +13,7 @@ import {
 
 const ArpVisualizer: React.FC = () => {
   const [speed, setSpeed] = useState(1);
-  const [targetId, setTargetId] = useState<ArpTargetId>('b');
+  const [targetId, setTargetId] = useState<ArpTargetId>('hostB');
   const [result, setResult] = useState<ArpResult | null>(null);
   const flow = useStepFlow(speed);
 
@@ -48,7 +49,7 @@ const ArpVisualizer: React.FC = () => {
 
             <FieldLabel>要解析哪台主机</FieldLabel>
             <Row>
-              {ARP_HOSTS_INFO.filter(host => host.id !== 'a').map(host => (
+              {ARP_HOSTS_INFO.filter(host => host.id !== 'hostA').map(host => (
                 <ChoiceBtn
                   key={host.id}
                   $a={targetId === host.id}
@@ -60,7 +61,7 @@ const ArpVisualizer: React.FC = () => {
               ))}
             </Row>
             <Placeholder>
-              {targetId === 'b' ? '目标：192.168.1.20' : '目标：192.168.1.30'}
+              {targetId === 'hostB' ? '目标：192.168.1.20' : '目标：192.168.1.30'}
             </Placeholder>
 
             <FieldLabel>速度</FieldLabel>
@@ -81,7 +82,7 @@ const ArpVisualizer: React.FC = () => {
           </PanelC>
         </Panel>
 
-        <FlowCanvas nodes={ARP_NODES} packet={flow.packet} />
+        <FlowCanvas nodes={ARP_NODES} packet={flow.packet} zones={TOPOLOGY_ZONES} />
 
         <Panel>
           <PanelH>📄 ARP 缓存</PanelH>
@@ -119,3 +120,5 @@ const ArpVisualizer: React.FC = () => {
 };
 
 export default ArpVisualizer;
+
+

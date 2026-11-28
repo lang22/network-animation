@@ -1,4 +1,4 @@
-import {
+﻿import {
   DHCP_LEASE, DHCP_NODES, DHCP_STATES, buildDhcpExchange, buildDhcpRelease,
   buildDhcpRenew, dhcpStateAt,
 } from '../dhcpService';
@@ -8,8 +8,8 @@ describe('dhcpService', () => {
     const steps = buildDhcpExchange();
 
     expect(steps.map(step => step.id)).toEqual(['discover', 'offer', 'request', 'ack']);
-    expect(steps[0].from).toBe('client');
-    expect(steps[1].from).toBe('server');
+    expect(steps[0].from).toBe('hostA');
+    expect(steps[1].from).toBe('dhcpServer');
     expect(steps[3].label).toBe('DHCP ACK');
   });
 
@@ -43,18 +43,19 @@ describe('dhcpService', () => {
     const steps = buildDhcpRenew();
 
     expect(steps).toHaveLength(2);
-    expect(steps[0].from).toBe('client');
+    expect(steps[0].from).toBe('hostA');
     expect(steps[0].label).toContain('续租');
     expect(steps[0].detail).toContain('T1');
-    expect(steps[1].from).toBe('server');
+    expect(steps[1].from).toBe('dhcpServer');
   });
 
   it('builds a single release message', () => {
     const steps = buildDhcpRelease();
 
     expect(steps).toHaveLength(1);
-    expect(steps[0].from).toBe('client');
-    expect(steps[0].to).toBe('server');
+    expect(steps[0].from).toBe('hostA');
+    expect(steps[0].to).toBe('dhcpServer');
     expect(steps[0].detail).toContain(DHCP_LEASE.ip);
   });
 });
+

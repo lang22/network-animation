@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import Header from '@/components/Layout/Header';
 import FlowCanvas from '@/components/Flow/FlowCanvas';
+import { TOPOLOGY_ZONES } from '@/services/protocols/topology';
 import { useStepFlow } from '@/hooks/useStepFlow';
 import { DNS_NODES, DnsAnswer, DnsRecordType, buildCachedLookup, buildDnsLookup } from '@/services/protocols/dnsService';
 import {
@@ -98,7 +99,7 @@ const DnsVisualizer: React.FC = () => {
           </PanelC>
         </Panel>
 
-        <FlowCanvas nodes={DNS_NODES} packet={flow.packet} />
+        <FlowCanvas nodes={DNS_NODES} packet={flow.packet} zones={TOPOLOGY_ZONES} />
 
         <Panel>
           <PanelH>📄 解析结果</PanelH>
@@ -132,3 +133,4 @@ const DnsVisualizer: React.FC = () => {
 };
 
 export default DnsVisualizer;
+
