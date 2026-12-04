@@ -1,4 +1,4 @@
-// DNS / DHCP / ARP 三个协议共用的局域网拓扑
+// DNS / DHCP / ARP / HTTP 共用的局域网 + 互联网拓扑
 import { FlowLink, FlowNode, FlowZone } from '@/types/flowTypes';
 
 /** 局域网分区：192.168.1.0/24 */
@@ -11,7 +11,7 @@ export const LAN_ZONE: FlowZone = {
   h: 88,
 };
 
-/** 互联网分区：递归 DNS 与权威服务器 */
+/** 互联网分区：递归 DNS、权威服务器与 Web 服务器 */
 export const INTERNET_ZONE: FlowZone = {
   id: 'internet',
   label: '互联网',
@@ -37,32 +37,32 @@ const NODES: FlowNode[] = [
     id: 'switch',
     label: '🔀 交换机',
     detail: '二层转发',
-    x: 26,
-    y: 50,
+    x: 28,
+    y: 24,
     tone: 'infra',
   },
   {
     id: 'dhcpServer',
     label: '🛰 DHCP 服务器',
     detail: '192.168.1.1',
-    x: 42,
-    y: 50,
+    x: 28,
+    y: 76,
     tone: 'server',
   },
   {
     id: 'hostB',
     label: '💻 主机 B',
     detail: '192.168.1.20\naa:bb:cc:00:00:02',
-    x: 42,
-    y: 20,
+    x: 46,
+    y: 24,
     tone: 'server',
   },
   {
     id: 'hostC',
     label: '💻 主机 C',
     detail: '192.168.1.30\naa:bb:cc:00:00:03',
-    x: 42,
-    y: 80,
+    x: 46,
+    y: 76,
     tone: 'server',
   },
   {
@@ -75,11 +75,19 @@ const NODES: FlowNode[] = [
   },
   // ── 互联网 ──
   {
+    id: 'webServer',
+    label: '🌐 Web 服务器',
+    detail: 'example.com\n93.184.216.34',
+    x: 74,
+    y: 50,
+    tone: 'server',
+  },
+  {
     id: 'localDns',
     label: '📡 本地 DNS',
     detail: 'ISP 递归解析器',
-    x: 72,
-    y: 32,
+    x: 74,
+    y: 22,
     tone: 'infra',
   },
   {
@@ -87,7 +95,7 @@ const NODES: FlowNode[] = [
     label: '🌍 根服务器',
     detail: '13 组根',
     x: 88,
-    y: 20,
+    y: 14,
     tone: 'server',
   },
   {
@@ -95,7 +103,7 @@ const NODES: FlowNode[] = [
     label: '🏷 .com 顶级域',
     detail: 'gtld-servers.net',
     x: 88,
-    y: 50,
+    y: 44,
     tone: 'server',
   },
   {
@@ -103,7 +111,7 @@ const NODES: FlowNode[] = [
     label: '📚 权威服务器',
     detail: 'ns1.example.com',
     x: 88,
-    y: 80,
+    y: 74,
     tone: 'server',
   },
 ];
@@ -115,11 +123,15 @@ const LINKS: FlowLink[] = [
   { id: 'switch-c', from: 'switch', to: 'hostC' },
   { id: 'switch-dhcp', from: 'switch', to: 'dhcpServer' },
   { id: 'switch-gw', from: 'switch', to: 'gateway' },
+  { id: 'gw-web', from: 'gateway', to: 'webServer', kind: 'wan' },
   { id: 'gw-dns', from: 'gateway', to: 'localDns', kind: 'wan' },
   { id: 'dns-root', from: 'localDns', to: 'rootDns' },
   { id: 'dns-tld', from: 'localDns', to: 'tldDns' },
   { id: 'dns-auth', from: 'localDns', to: 'authDns' },
 ];
+
+/** 只读节点表：页面直接渲染用；需要改动时用 topologyNodes() 拿副本 */
+export const TOPOLOGY_NODES: FlowNode[] = NODES;
 
 /** 返回一份新的节点数组，避免调用方改动共享数据 */
 export function topologyNodes(): FlowNode[] {
@@ -128,8 +140,3 @@ export function topologyNodes(): FlowNode[] {
 
 /** 链路是只读的，直接导出给页面用 */
 export const TOPOLOGY_LINKS: FlowLink[] = LINKS;
-
-/** 返回一份新的链路数组 */
-export function topologyLinks(): FlowLink[] {
-  return LINKS.map(link => ({ ...link }));
-}

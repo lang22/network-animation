@@ -87,9 +87,15 @@ interface FlowCanvasProps {
   zones?: FlowZone[];
   /** 设备之间的链路 */
   links?: FlowLink[];
+  /** 覆盖在画布上的自定义内容（如 HTTP 的多流报文） */
+  children?: React.ReactNode;
+  /** 容器上的 data-testid，默认 flow-canvas */
+  testId?: string;
 }
 
-const FlowCanvas: React.FC<FlowCanvasProps> = ({ nodes, packet, zones = [], links = [] }) => {
+const FlowCanvas: React.FC<FlowCanvasProps> = ({
+  nodes, packet, zones = [], links = [], children, testId = 'flow-canvas',
+}) => {
   const nodeById = new Map(nodes.map(node => [node.id, node]));
   const from = packet ? nodeById.get(packet.step.from) : undefined;
   const targetIds = packet
@@ -106,7 +112,7 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({ nodes, packet, zones = [], link
   const progress = packet?.progress ?? 0;
 
   return (
-    <CanvasPanel data-testid="flow-canvas">
+    <CanvasPanel data-testid={testId}>
       {zones.map(zone => (
         <Zone
           key={zone.id}
@@ -161,6 +167,8 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({ nodes, packet, zones = [], link
           {packet.step.label}
         </PacketPill>
       ))}
+
+      {children}
 
       <Legend>
         <span className="client">客户端 / 主机</span>

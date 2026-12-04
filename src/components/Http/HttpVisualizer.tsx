@@ -3,8 +3,10 @@ import styled, { keyframes } from 'styled-components';
 import { darkTheme } from '@/styles/theme';
 import { useHttpFlow } from '@/hooks/useHttpFlow';
 import Header from '@/components/Layout/Header';
+import FlowCanvas from '@/components/Flow/FlowCanvas';
+import { TOPOLOGY_LINKS, TOPOLOGY_NODES, TOPOLOGY_ZONES } from '@/services/protocols/topology';
 import { formatMessage, reasonPhrase, DEFAULT_PATH } from '@/services/protocols/httpService';
-import { HttpMethod, HttpPhase, HttpVersion, StreamStatus } from '@/types/httpTypes';
+import { HttpFlight, HttpMethod, HttpPhase, HttpVersion, StreamStatus } from '@/types/httpTypes';
 
 // ==================== 布局 ====================
 const Page = styled.div`
@@ -78,33 +80,12 @@ const StatusBox = styled.div<{ $tone: 'idle' | 'active' | 'done' }>`
 `;
 
 // ==================== 画布 ====================
-const CanvasPanel = styled.div`
-  background: ${darkTheme.colors.surface}; border-radius: 12px;
-  border: 1px solid ${darkTheme.colors.border};
-  position: relative; overflow: hidden;
-`;
-const Endpoint = styled.div<{ $type: 'client' | 'server' }>`
-  position: absolute; top: 16px; bottom: 16px; width: 130px;
-  ${({ $type }) => $type === 'client' ? 'left: 16px;' : 'right: 16px;'}
-  border-radius: 14px; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 10px; padding: 20px 12px;
-  color: #fff; border: 1px solid rgba(255,255,255,0.15);
-  background: linear-gradient(180deg,
-    ${({ $type }) => $type === 'client' ? '#166534' : '#1e40af'} 0%,
-    ${({ $type }) => $type === 'client' ? '#14532d' : '#1e3a8a'} 100%);
-`;
-const EndpointTitle = styled.div` font-size: 15px; font-weight: 700; `;
-const EndpointHint = styled.div` font-size: 11px; opacity: 0.6; text-align: center; line-height: 1.6; `;
-
-const Channel = styled.div`
-  position: absolute; top: 50%; left: 146px; right: 146px;
-  height: 1px; background: ${darkTheme.colors.border}; opacity: 0.4;
-`;
 const StageLabel = styled.div`
   position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
   font-size: 10px; color: ${darkTheme.colors.textMuted}; max-width: 80%;
   padding: 4px 10px; background: rgba(0,0,0,0.3); border-radius: 4px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  z-index: 12;
 `;
 
 const pulse = keyframes`
@@ -128,8 +109,10 @@ const PhaseBadge = styled.div<{ $phase: HttpPhase }>`
   border: 1px solid currentColor;
 `;
 const Packet = styled.div<{ $kind: 'request' | 'response' | 'tls' }>`
-  position: absolute; top: 50%; transform: translate(-50%, -50%);
-  padding: 7px 12px; border-radius: 16px; z-index: 20; white-space: nowrap;
+  position: absolute; transform: translate(-50%, -50%);
+  padding: 7px 12px; border-radius: 16px; white-space: nowrap;
+  /* HTTP 的路径只有网关一个交点，报文放在设备上层，穿网关时也能看见 */
+  z-index: 12;
   font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
   background: ${({ $kind }) => $kind === 'request'
     ? 'linear-gradient(135deg, #38bdf8, #0284c7)'
@@ -179,6 +162,37 @@ const parseHeaders = (text: string): Array<[string, string]> => text
   .filter(parts => parts.length >= 2)
   .map(([name, ...rest]) => [name.trim(), rest.join(':').trim()] as [string, string])
   .filter(([name, value]) => name.length > 0 && value.length > 0);
+
+const topoById = new Map(TOPOLOGY_NODES.map(node => [node.id, node]));
+const HOST_A = topoById.get('hostA')!;
+const GATEWAY = topoById.get('gateway')!;
+const WEB_SERVER = topoById.get('webServer')!;
+
+/**
+ * 报文沿「主机 A → 网关 → Web 服务器」两段折线飞行；
+ * 每条流给一点垂直偏移，HTTP/2 并发时才看得清是多个包。
+ */
+function flightPoint(flight: HttpFlight): { x: number; y: number } {
+  const toClient = flight.direction === 'to-client';
+  const start = toClient ? WEB_SERVER : HOST_A;
+  const end = toClient ? HOST_A : WEB_SERVER;
+  const lane = flight.streamId ? (flight.streamId - 2) * 6 : 0;
+  const t = flight.progress;
+
+  let x: number;
+  let y: number;
+  if (t <= 0.5) {
+    const k = t * 2;
+    x = start.x + (GATEWAY.x - start.x) * k;
+    y = start.y + (GATEWAY.y - start.y) * k;
+  } else {
+    const k = (t - 0.5) * 2;
+    x = GATEWAY.x + (end.x - GATEWAY.x) * k;
+    y = GATEWAY.y + (end.y - GATEWAY.y) * k;
+  }
+
+  return { x, y: y + lane };
+}
 
 const HttpVisualizer: React.FC = () => {
   const [speed, setSpeed] = useState(1);
@@ -343,42 +357,30 @@ const HttpVisualizer: React.FC = () => {
           </PanelC>
         </Panel>
 
-        {/* ── 中间画布 ── */}
-        <CanvasPanel data-testid="http-canvas">
+        {/* ── 中间画布：与 DNS / DHCP / ARP 共用同一张拓扑 ── */}
+        <FlowCanvas
+          testId="http-canvas"
+          nodes={TOPOLOGY_NODES}
+          packet={null}
+          zones={TOPOLOGY_ZONES}
+          links={TOPOLOGY_LINKS}
+        >
           <PhaseBadge $phase={flow.phase}>{flow.stageLabel}</PhaseBadge>
-
-          <Endpoint $type="client">
-            <EndpointTitle>🌐 浏览器</EndpointTitle>
-            <EndpointHint>客户端<br />示例：Chrome</EndpointHint>
-          </Endpoint>
-
-          <Endpoint $type="server">
-            <EndpointTitle>🖥 服务器</EndpointTitle>
-            <EndpointHint>example.com<br />{version === 'http2' ? 'HTTP/2' : 'HTTP/1.1'}</EndpointHint>
-          </Endpoint>
-
-          <Channel />
           <StageLabel>{channelLabel}</StageLabel>
 
           {flow.flights.map(flight => {
-            const toLeft = flight.direction === 'to-client';
-            const track = toLeft ? 1 - flight.progress : flight.progress;
-            // 每条流一条独立轨道，HTTP/2 并发时才看得出是多个包
-            const lane = flight.streamId ? (flight.streamId - 2) * 56 : 0;
+            const point = flightPoint(flight);
             return (
               <Packet
                 key={flight.id}
                 $kind={flight.kind}
-                style={{
-                  left: `calc(146px + (100% - 292px) * ${track})`,
-                  top: `calc(50% + ${lane}px)`,
-                }}
+                style={{ left: `${point.x}%`, top: `${point.y}%` }}
               >
                 {flight.streamId ? `${flight.streamId} · ` : ''}{flight.label}
               </Packet>
             );
           })}
-        </CanvasPanel>
+        </FlowCanvas>
 
         {/* ── 右侧详情 ── */}
         <Panel>

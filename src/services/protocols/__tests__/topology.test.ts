@@ -29,6 +29,7 @@ describe('topology', () => {
     expect(ids.has('gateway')).toBe(true);
     expect(ids.has('localDns')).toBe(true);
     expect(ids.has('authDns')).toBe(true);
+    expect(ids.has('webServer')).toBe(true);
   });
 
   it('connects devices with links that reference real nodes', () => {
