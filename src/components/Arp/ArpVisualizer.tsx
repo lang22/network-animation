@@ -1,7 +1,7 @@
 ﻿import React, { useState } from 'react';
 import Header from '@/components/Layout/Header';
 import FlowCanvas from '@/components/Flow/FlowCanvas';
-import { TOPOLOGY_ZONES } from '@/services/protocols/topology';
+import { TOPOLOGY_LINKS, TOPOLOGY_ZONES } from '@/services/protocols/topology';
 import { useStepFlow } from '@/hooks/useStepFlow';
 import {
   ARP_HOSTS_INFO, ARP_NODES, ArpResult, ArpTargetId, buildArpExchange,
@@ -82,7 +82,12 @@ const ArpVisualizer: React.FC = () => {
           </PanelC>
         </Panel>
 
-        <FlowCanvas nodes={ARP_NODES} packet={flow.packet} zones={TOPOLOGY_ZONES} />
+        <FlowCanvas
+          nodes={ARP_NODES}
+          packet={flow.packet}
+          zones={TOPOLOGY_ZONES.map(zone => ({ ...zone, active: zone.id === 'lan' && flow.status !== 'idle' }))}
+          links={TOPOLOGY_LINKS}
+        />
 
         <Panel>
           <PanelH>📄 ARP 缓存</PanelH>
@@ -120,5 +125,7 @@ const ArpVisualizer: React.FC = () => {
 };
 
 export default ArpVisualizer;
+
+
 
 

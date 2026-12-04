@@ -1,4 +1,6 @@
-import { TOPOLOGY_ZONES, topologyNodes } from '../topology';
+import {
+  INTERNET_ZONE, LAN_ZONE, TOPOLOGY_LINKS, TOPOLOGY_ZONES, topologyNodes,
+} from '../topology';
 import { DNS_NODES } from '../dnsService';
 import { DHCP_NODES } from '../dhcpService';
 import { ARP_NODES } from '../arpService';
@@ -24,8 +26,28 @@ describe('topology', () => {
     expect(ids.has('hostA')).toBe(true);
     expect(ids.has('hostB')).toBe(true);
     expect(ids.has('dhcpServer')).toBe(true);
+    expect(ids.has('gateway')).toBe(true);
     expect(ids.has('localDns')).toBe(true);
     expect(ids.has('authDns')).toBe(true);
+  });
+
+  it('connects devices with links that reference real nodes', () => {
+    const ids = new Set(topologyNodes().map(node => node.id));
+
+    expect(TOPOLOGY_LINKS.length).toBeGreaterThanOrEqual(6);
+    for (const link of TOPOLOGY_LINKS) {
+      expect(ids.has(link.from)).toBe(true);
+      expect(ids.has(link.to)).toBe(true);
+    }
+    expect(TOPOLOGY_LINKS.some(link => link.kind === 'wan')).toBe(true);
+  });
+
+  it('places the gateway between the LAN and the internet', () => {
+    const gateway = topologyNodes().find(node => node.id === 'gateway');
+
+    expect(gateway).toBeDefined();
+    expect(gateway!.x).toBeGreaterThan(LAN_ZONE.x + LAN_ZONE.w / 2);
+    expect(gateway!.x).toBeLessThan(INTERNET_ZONE.x);
   });
 
   it('returns fresh copies so pages cannot mutate the shared nodes', () => {

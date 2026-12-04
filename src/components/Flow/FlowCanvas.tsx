@@ -1,7 +1,7 @@
-﻿import React from 'react';
+import React from 'react';
 import styled, { keyframes } from 'styled-components';
 import { darkTheme } from '@/styles/theme';
-import { FlowNode, FlowPacket, FlowZone } from '@/types/flowTypes';
+import { FlowLink, FlowNode, FlowPacket, FlowZone } from '@/types/flowTypes';
 
 const CanvasPanel = styled.div`
   position: relative; overflow: hidden;
@@ -12,10 +12,18 @@ const CanvasPanel = styled.div`
     radial-gradient(circle at 80% 70%, rgba(124,58,237,0.06), transparent 40%);
 `;
 
-const Zone = styled.div`
-  position: absolute; border: 1px dashed rgba(255,255,255,0.14);
-  border-radius: 14px; background: rgba(255,255,255,0.02);
-  pointer-events: none; z-index: 1;
+/** 链路层：用 0-100 的百分比坐标系，线宽不随缩放变化 */
+const LinkLayer = styled.svg`
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 2;
+`;
+
+const Zone = styled.div<{ $active: boolean }>`
+  position: absolute; border-radius: 14px; pointer-events: none; z-index: 1;
+  border: 1px dashed ${({ $active }) => $active ? 'rgba(0,212,255,0.45)' : 'rgba(255,255,255,0.14)'};
+  background: ${({ $active }) => $active ? 'rgba(0,212,255,0.05)' : 'rgba(255,255,255,0.02)'};
+  box-shadow: ${({ $active }) => $active ? 'inset 0 0 24px rgba(0,212,255,0.10)' : 'none'};
+  transition: border-color 0.3s ease, background 0.3s ease;
 `;
 const ZoneLabel = styled.div`
   position: absolute; top: 8px; left: 14px;
@@ -49,7 +57,9 @@ const pulse = keyframes`
 const PacketPill = styled.div<{ $x: number; $y: number }>`
   position: absolute; left: ${({ $x }) => $x}%; top: ${({ $y }) => $y}%;
   transform: translate(-50%, -50%);
-  padding: 7px 12px; border-radius: 16px; z-index: 20;
+  padding: 7px 12px; border-radius: 16px;
+  /* 放在节点下层：包经过交换机/服务器时被设备挡住，而不是盖住标签 */
+  z-index: 5;
   font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
   color: #fff; white-space: nowrap;
   background: linear-gradient(135deg, #38bdf8, #0284c7);
@@ -75,15 +85,18 @@ interface FlowCanvasProps {
   packet: FlowPacket | null;
   /** 可选的逻辑分区（局域网 / 互联网） */
   zones?: FlowZone[];
+  /** 设备之间的链路 */
+  links?: FlowLink[];
 }
 
-const FlowCanvas: React.FC<FlowCanvasProps> = ({ nodes, packet, zones = [] }) => {
-  const from = packet ? nodes.find(node => node.id === packet.step.from) : undefined;
+const FlowCanvas: React.FC<FlowCanvasProps> = ({ nodes, packet, zones = [], links = [] }) => {
+  const nodeById = new Map(nodes.map(node => [node.id, node]));
+  const from = packet ? nodeById.get(packet.step.from) : undefined;
   const targetIds = packet
     ? (Array.isArray(packet.step.to) ? packet.step.to : [packet.step.to])
     : [];
   const targets = targetIds
-    .map(id => nodes.find(node => node.id === id))
+    .map(id => nodeById.get(id))
     .filter((node): node is FlowNode => Boolean(node));
 
   const activeIds = new Set<string>();
@@ -97,6 +110,7 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({ nodes, packet, zones = [] }) =>
       {zones.map(zone => (
         <Zone
           key={zone.id}
+          $active={Boolean(zone.active)}
           style={{
             left: `${zone.x}%`, top: `${zone.y}%`, width: `${zone.w}%`, height: `${zone.h}%`,
           }}
@@ -104,6 +118,27 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({ nodes, packet, zones = [] }) =>
           <ZoneLabel>{zone.label}</ZoneLabel>
         </Zone>
       ))}
+
+      <LinkLayer viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {links.map(link => {
+          const start = nodeById.get(link.from);
+          const end = nodeById.get(link.to);
+          if (!start || !end) return null;
+          return (
+            <line
+              key={link.id}
+              x1={start.x}
+              y1={start.y}
+              x2={end.x}
+              y2={end.y}
+              stroke={link.kind === 'wan' ? 'rgba(0,212,255,0.28)' : 'rgba(255,255,255,0.10)'}
+              strokeWidth={1}
+              strokeDasharray={link.kind === 'wan' ? '4 3' : undefined}
+              vectorEffect="non-scaling-stroke"
+            />
+          );
+        })}
+      </LinkLayer>
 
       {nodes.map(node => (
         <NodeBox

@@ -18,6 +18,17 @@ export interface FlowZone {
   y: number;
   w: number;
   h: number;
+  /** 高亮：表示当前协议主要在这个分区里活动（如广播域） */
+  active?: boolean;
+}
+
+/** 两个节点之间的链路，画成连接线 */
+export interface FlowLink {
+  id: string;
+  from: string;
+  to: string;
+  /** wan 画成虚线，表示跨公网的链路 */
+  kind?: 'lan' | 'wan';
 }
 
 export interface FlowStep {
