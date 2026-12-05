@@ -1,4 +1,4 @@
-import { useCallback, useRef, useEffect } from 'react';
+﻿import { useCallback, useRef, useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '@/store';
 import {
     setConnection,
@@ -35,9 +35,8 @@ import {
     ANIMATION_DURATION,
     DEFAULT_NETWORK_CONFIG,
     PacketType,
-    calculatePacketPosition,
-    calculateBoundaryLines,
 } from '@/utils/constants';
+import { topologyPacketPosition } from '@/utils/topologyPath';
 
 export const useTcpAnimation = (speed: number = 1) => {
     const dispatch = useAppDispatch();
@@ -69,7 +68,6 @@ export const useTcpAnimation = (speed: number = 1) => {
         connectionRef.current = connection;
     }, [connection]);
 
-    const containerSize = animationUI.containerSize;
 
     // 根据速度计算实际动画持续时间
     const getAnimationDuration = useCallback((baseDuration: number) => {
@@ -124,13 +122,7 @@ export const useTcpAnimation = (speed: number = 1) => {
                 const adjustedDuration = getAnimationDuration(duration);
 
                 // 计算起始位置（progress = 0）
-                const startPos = calculatePacketPosition(
-                    fromClient,
-                    trackY,
-                    0,
-                    containerSize.width,
-                    containerSize.height
-                );
+                const startPos = topologyPacketPosition(fromClient, trackY, 0);
 
                 // 创建唯一的数据包ID
                 const packetId = `packet_${stepId}_${Date.now()}`;
@@ -189,13 +181,7 @@ export const useTcpAnimation = (speed: number = 1) => {
                         : 1 - Math.pow(-2 * progress + 2, 2) / 2;
 
                     // 根据进度计算当前位置
-                    const currentPos = calculatePacketPosition(
-                        fromClient,
-                        trackY,
-                        easeProgress,
-                        containerSize.width,
-                        containerSize.height
-                    );
+                    const currentPos = topologyPacketPosition(fromClient, trackY, easeProgress);
 
                     dispatch(updateActivePacket({ id: packetId, position: currentPos }));
 
@@ -225,7 +211,7 @@ export const useTcpAnimation = (speed: number = 1) => {
                 animationFrameRef.current = requestAnimationFrame(animate);
             });
         },
-        [dispatch, containerSize, getAnimationDuration]
+        [dispatch, getAnimationDuration]
     );
 
     // 执行三次握手动画
@@ -681,3 +667,4 @@ export const useTcpAnimation = (speed: number = 1) => {
         selectPacket,
     };
 };
+

@@ -25,10 +25,11 @@ const PacketWrapper = styled.div<{
     $selected?: boolean;
     $disappearing?: boolean;
     $moving?: boolean;
+    $percent?: boolean;
 }>`
     position: absolute;
-    left: ${({ $x }) => $x}px;
-    top: ${({ $y }) => $y}px;
+    left: ${({ $x, $percent }) => ($percent ? `${$x}%` : `${$x}px`)};
+    top: ${({ $y, $percent }) => ($percent ? `${$y}%` : `${$y}px`)};
     transform: translate(-50%, -50%);
     z-index: ${({ $selected }) => $selected ? 25 : 20};
     pointer-events: auto;
@@ -165,6 +166,8 @@ const InfoRow = styled.div`
 interface PacketProps {
     x: number;
     y: number;
+    /** x / y 使用百分比（统一拓扑坐标） */
+    percent?: boolean;
     type: PacketType;
     moving?: boolean;
     onClick?: () => void;
@@ -178,6 +181,7 @@ interface PacketProps {
 const Packet: React.FC<PacketProps> = ({
     x,
     y,
+    percent = false,
     type,
     moving = false,
     onClick,
@@ -195,6 +199,7 @@ const Packet: React.FC<PacketProps> = ({
         <PacketWrapper
             $x={x}
             $y={y}
+            $percent={percent}
             $packetType={type}
             $direction={direction}
             $selected={selected}

@@ -1,4 +1,4 @@
-# Network Protocol Animation 项目进展
+﻿# Network Protocol Animation 项目进展
 
 > 本文档为 AI 助手提供上下文，用于快速恢复开发工作。
 > 最后更新：2026-10-28
@@ -24,9 +24,9 @@
 3. **四次挥手动画** - FIN → ACK → FIN → ACK，含 2MSL 等待
 4. **⚡ 一键演示** - 自动完成全流程：握手→发数据→挥手，流程中禁止其他操作
 5. **时间线进度显示** - 顶部悬浮显示当前阶段步骤
-6. **通道状态条** - 通道底部实时展示双方 TCP 状态和转换
-7. **数据包详情面板** - 右侧面板展示完整 TCP/IP 头部、载荷等信息
-8. **端点接收列表** - 客户端/服务端盒子中垂直展示已接收的数据包
+6. **统一拓扑画布** - 报文从主机 A 经网关飞向公网 Web 服务器（`93.184.216.34:80`），轨道分道在两端收敛
+7. **端点状态卡片** - 主机 A / Web 服务器下方各一张卡片：状态徽章、SEQ/ACK、已接收报文列表（可点击）
+8. **数据包详情面板** - 右侧面板展示完整 TCP/IP 头部、载荷等信息
 
 ### TCP 拥塞控制模拟器 (`/protocol/congestion`)
 
@@ -54,13 +54,13 @@
 8. **响应状态码** — 200 / 404 / 500 可切换，报文正文随状态码变化
 9. **事件日志 + 速度** — 0.5x / 1x / 2x，日志记录握手、请求发出、服务器处理、响应返回
 
-### 统一网络拓扑（DNS / DHCP / ARP / HTTP 共用）
+### 统一网络拓扑（DNS / DHCP / ARP / HTTP / TCP 共用）
 
-1. **一张图四个协议** — `topology.ts` 定义局域网（主机 A/B/C、交换机、DHCP 服务器、网关）与互联网（本地 DNS、根、TLD、权威、Web 服务器）两块分区，四个协议页面复用同一份节点表
+1. **一张图五个协议** — `topology.ts` 定义局域网（主机 A/B/C、交换机、DHCP 服务器、网关）与互联网（本地 DNS、根、TLD、权威、Web 服务器）两块分区，五个协议页面复用同一份节点表
 2. **分区可视化** — `FlowCanvas` 支持 `zones`，画布上画出虚线分区和「局域网 192.168.1.0/24」「互联网」标签；广播类协议运行时会高亮局域网分区
 3. **链路与网关** — `TOPOLOGY_LINKS` 描述设备间的连接（交换机连主机、网关接互联网，WAN 段画虚线），网关节点把两个分区接起来
-4. **HTTP 走真实路径** — 请求从主机 A 出发，经网关路由到公网 Web 服务器（`example.com / 93.184.216.34`），响应原路返回；HTTP/2 的三条流用垂直偏移分道
-5. **角色着色** — 主机绿、服务器蓝、基础设施紫；消息经过的节点高亮，DNS/DHCP/ARP 的报文从设备背后穿过，HTTP 报文叠在设备上层以便看清过网关的过程
+4. **HTTP / TCP 走真实路径** — 报文从主机 A 出发，经网关到公网 Web 服务器（`example.com / 93.184.216.34`），响应原路返回；HTTP/2 的三条流用垂直偏移分道
+5. **角色着色** — 主机绿、服务器蓝、基础设施紫；消息经过的节点高亮，DNS/DHCP/ARP 的报文从设备背后穿过，HTTP/TCP 报文叠在设备上层以便看清过网关的过程
 
 ### DNS 协议模拟器 (`/protocol/dns`)
 
@@ -171,6 +171,18 @@ src/
 ```
 
 ## 最近修改 (2026-12-05)
+
+### TCP 接入统一拓扑
+
+1. **报文坐标改到拓扑上** — 新增 `utils/topologyPath.ts`：TCP 报文沿「主机 A → 网关 → Web 服务器」两段折线飞行，轨道偏移在两端收敛为 0，报文从节点本身出发、到达节点本身
+2. **画布换成 FlowCanvas** — 新的 `TcpTopologyCanvas` 复用统一节点表、分区与链路；端点信息改成两张小卡片（状态徽章 / SEQ / ACK / 已收报文），贴在主机 A 与 Web 服务器下方
+3. **服务端地址对齐** — `DEFAULT_NETWORK_CONFIG.SERVER_IP` 从 `192.168.1.20` 改成 `93.184.216.34`，报文详情和拓扑节点一致
+4. **清理旧画布** — 删除不再使用的 `NetworkCanvas`、`calculatePacketPosition`、`calculateBoundaryLines` 与 `CANVAS_LAYOUT`
+5. **测试** — 新增 `topologyPath.test.ts`（起点/终点、过网关、反向、分道收敛），共 127 个；`verify:ui` 增加 TCP 场景
+
+### 验证
+
+- headless：TCP 握手在拓扑上跑通，SYN / SYN-ACK 经过网关，完成后双方卡片显示 ESTABLISHED、SEQ/ACK，`verify:ui` 全部通过
 
 ### HTTP 接入统一拓扑
 
@@ -476,8 +488,9 @@ TCP 模块告一段落，HTTP 后续开发切到 `feature/http-protocol` 分支�
 npm install          # 安装依赖
 npm run dev          # 开发服务器 http://localhost:3000
 npm run build        # 生产构建
-npm test             # 运行测试 (123 tests)
+npm test             # 运行测试 (127 tests)
 npm run lint         # ESLint 检查
 npm run test:coverage # 覆盖率（逻辑层门槛）
 npm run verify:ui    # 需要先 npm start：截图验收布局与快重传
 ```
+

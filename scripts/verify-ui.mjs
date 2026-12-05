@@ -232,6 +232,21 @@ try {
   check(arpDone.includes('地址已解析'), 'ARP 没有完成解析');
   check(arpDone.includes('aa:bb:cc:00:00:02'), 'ARP 缓存没有写入 MAC');
   await page.screenshot({ path: path.join(outDir, 'arp.png') });
+
+  // ── 场景 9：TCP 握手跑在统一拓扑上 ──
+  await page.goto(new URL('/protocol/tcp', url).href, { waitUntil: 'load' });
+  await sleep(900);
+  await page.getByRole('button', { name: '2x' }).click();
+  await page.getByRole('button', { name: '开始握手', exact: true }).click();
+  await sleep(1600);
+  const tcpMid = await text(page);
+  check(tcpMid.includes('网关路由器'), 'TCP 页面没有使用统一拓扑');
+  check(tcpMid.includes('SYN'), 'TCP 握手没有发出 SYN');
+  await sleep(5200);
+  const tcpDone = await text(page);
+  check(tcpDone.includes('ESTABLISHED'), 'TCP 握手没有走到 ESTABLISHED');
+  check(tcpDone.includes('93.184.216.34'), 'TCP 没有连到 Web 服务器地址');
+  await page.screenshot({ path: path.join(outDir, 'tcp.png') });
 } finally {
   await browser.close();
 }

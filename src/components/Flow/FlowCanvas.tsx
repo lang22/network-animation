@@ -5,6 +5,7 @@ import { FlowLink, FlowNode, FlowPacket, FlowZone } from '@/types/flowTypes';
 
 const CanvasPanel = styled.div`
   position: relative; overflow: hidden;
+  width: 100%; height: 100%; box-sizing: border-box;
   background: ${darkTheme.colors.surface}; border-radius: 12px;
   border: 1px solid ${darkTheme.colors.border};
   background-image:

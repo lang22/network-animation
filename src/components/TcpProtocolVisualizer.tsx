@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { useTcpAnimation } from '@/hooks/useTcpAnimation';
 import { TcpConnectionState } from '@/types/networkTypes';
 import { darkTheme } from '@/styles/theme';
 import Header from '@/components/Layout/Header';
-import NetworkCanvas from '@/components/Animation/NetworkCanvas';
+import TcpTopologyCanvas from '@/components/Tcp/TcpTopologyCanvas';
 import Packet from '@/components/Animation/Packet';
 import PacketDetailPanel from '@/components/Panels/PacketDetailPanel';
 
@@ -539,7 +539,7 @@ const TcpProtocolVisualizer: React.FC = () => {
                         </TimelineBar>
                     )}
                     <AnimationArea ref={diagramRef}>
-                        <NetworkCanvas
+                        <TcpTopologyCanvas
                             clientActive={animationUI.clientActive}
                             serverActive={animationUI.serverActive}
                             connectionActive={animationUI.connectionLineActive}
@@ -558,6 +558,7 @@ const TcpProtocolVisualizer: React.FC = () => {
                                             key={packet.id}
                                             x={packet.position.x}
                                             y={packet.position.y}
+                                            percent
                                             type={packet.type}
                                             moving={!packet.completed}
                                             disappearing={packet.completed}
@@ -577,7 +578,7 @@ const TcpProtocolVisualizer: React.FC = () => {
                                         />
                                     );
                                 })}
-                        </NetworkCanvas>
+                        </TcpTopologyCanvas>
                     </AnimationArea>
                 </AnimationPanel>
 
