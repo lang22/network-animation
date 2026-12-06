@@ -55,6 +55,18 @@ describe('useStepFlow', () => {
     expect(result.current.status).toBe('idle');
   });
 
+  it('暴露当前步骤，供左栏展示解说', async () => {
+    const steps = buildDhcpExchange();
+    const { result } = renderHook(() => useStepFlow(10));
+
+    act(() => { void result.current.play(steps); });
+    await act(async () => { jest.advanceTimersByTime(40); });
+    expect(result.current.currentStep?.id).toBe('discover');
+
+    await advance(140);
+    expect(result.current.currentStep?.id).toBe('offer');
+  });
+
   it('播放中忽略重复调用', async () => {
     const { result } = renderHook(() => useStepFlow(10));
     const steps = buildDhcpExchange();

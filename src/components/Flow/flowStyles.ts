@@ -85,3 +85,22 @@ export const LogLine = styled.div`
 export const Placeholder = styled.div`
   font-size: 11px; color: ${darkTheme.colors.textMuted}; padding: 8px 0;
 `;
+
+/** 当前步骤的解说卡片：第 X / N 步 + 标题 + 说明 */
+export const StepNote = styled.div.attrs({ 'data-testid': 'step-note' })`
+  margin-top: 4px; padding: 9px 10px; border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid ${darkTheme.colors.border};
+  border-left: 3px solid ${darkTheme.colors.primary};
+  font-size: 10px; line-height: 1.6; color: ${darkTheme.colors.textMuted};
+
+  .step-count {
+    display: block; font-family: 'JetBrains Mono', monospace;
+    color: ${darkTheme.colors.primary}; margin-bottom: 4px;
+  }
+  .step-label {
+    display: block; font-size: 11px; font-weight: 600;
+    color: ${darkTheme.colors.text}; margin-bottom: 3px;
+  }
+  .step-detail { display: block; }
+`;

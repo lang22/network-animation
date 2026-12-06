@@ -14,6 +14,7 @@ export function useStepFlow(speed: number = 1) {
   const [packet, setPacket] = useState<FlowPacket | null>(null);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [total, setTotal] = useState(0);
+  const [steps, setSteps] = useState<FlowStep[]>([]);
   const [log, setLog] = useState<FlowLogEntry[]>([]);
 
   const speedRef = useRef(speed);
@@ -95,6 +96,7 @@ export function useStepFlow(speed: number = 1) {
     setLog([]);
     setCurrentIndex(-1);
     setTotal(steps.length);
+    setSteps(steps);
     setPacket(null);
 
     for (let index = 0; index < steps.length; index += 1) {
@@ -120,8 +122,11 @@ export function useStepFlow(speed: number = 1) {
     setStatus('idle');
     setCurrentIndex(-1);
     setTotal(0);
+    setSteps([]);
     setLog([]);
   }, [stop]);
 
-  return { status, packet, currentIndex, total, log, play, reset };
+  const currentStep = currentIndex >= 0 ? steps[currentIndex] ?? null : null;
+
+  return { status, packet, currentIndex, total, currentStep, log, play, reset };
 }

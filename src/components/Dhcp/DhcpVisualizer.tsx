@@ -10,7 +10,7 @@ import {
 } from '@/services/protocols/dhcpService';
 import {
   Page, Main, Panel, PanelH, PanelC, Btn, FieldLabel, Row, ChoiceBtn,
-  StatusBox, SectionTitle, ResultRow, LogLine, Placeholder,
+  StatusBox, SectionTitle, ResultRow, LogLine, Placeholder, StepNote,
 } from '@/components/Flow/flowStyles';
 import { darkTheme } from '@/styles/theme';
 
@@ -81,8 +81,12 @@ const DhcpVisualizer: React.FC = () => {
             <StatusBox $tone={done ? 'done' : flow.status === 'playing' ? 'active' : 'idle'}>
               {statusText}
             </StatusBox>
-            {flow.status === 'playing' && (
-              <Placeholder>第 {flow.currentIndex + 1} / {flow.total} 步</Placeholder>
+            {flow.currentStep && (
+              <StepNote>
+                <span className="step-count">第 {flow.currentIndex + 1} / {flow.total} 步</span>
+                <span className="step-label">{flow.currentStep.label}</span>
+                <span className="step-detail">{flow.currentStep.detail}</span>
+              </StepNote>
             )}
           </PanelC>
         </Panel>
@@ -142,6 +146,7 @@ const DhcpVisualizer: React.FC = () => {
 };
 
 export default DhcpVisualizer;
+
 
 
 

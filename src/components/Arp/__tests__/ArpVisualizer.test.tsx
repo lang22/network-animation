@@ -1,6 +1,6 @@
-import React from 'react';
+﻿import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import ArpVisualizer from '@/components/Arp/ArpVisualizer';
 
 beforeEach(() => {
@@ -39,7 +39,9 @@ describe('ArpVisualizer', () => {
     fireEvent.click(screen.getByText('📣 发送 ARP 请求'));
     await act(async () => { jest.advanceTimersByTime(120); });
 
-    expect(screen.getAllByText('ARP Request（广播）').length).toBe(2);
+    // 只看画布里的报文气泡；左栏的步骤解说里也有同名文字
+    const canvas = screen.getByTestId('flow-canvas');
+    expect(within(canvas).getAllByText('ARP Request（广播）').length).toBe(2);
   });
 
   it('完成后写入 ARP 缓存', async () => {
@@ -58,3 +60,4 @@ describe('ArpVisualizer', () => {
     expect(screen.getByText(/ARP 表/)).toBeInTheDocument();
   });
 });
+

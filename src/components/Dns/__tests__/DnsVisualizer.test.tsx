@@ -1,6 +1,6 @@
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import DnsVisualizer from '@/components/Dns/DnsVisualizer';
 
 beforeEach(() => {
@@ -53,6 +53,27 @@ describe('DnsVisualizer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'AAAA' }));
     expect(screen.getByRole('button', { name: 'AAAA' })).toBeInTheDocument();
+  });
+
+  it('播放时在左栏展示当前步骤解说', async () => {
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: '2x' }));
+    fireEvent.click(screen.getByText('🔍 开始解析'));
+    await act(async () => { jest.advanceTimersByTime(80); });
+
+    const first = screen.getByTestId('step-note');
+    expect(within(first).getByText('第 1 / 8 步')).toBeInTheDocument();
+    expect(within(first).getByText(/浏览器把递归查询交给本地 DNS/)).toBeInTheDocument();
+
+    for (let i = 0; i < 40; i += 1) {
+      await act(async () => { jest.advanceTimersByTime(50); });
+      if (within(screen.getByTestId('step-note')).queryByText('第 2 / 8 步')) break;
+    }
+
+    const second = screen.getByTestId('step-note');
+    expect(within(second).getByText('问根：.com 的 NS')).toBeInTheDocument();
+    expect(within(second).getByText(/本地缓存未命中/)).toBeInTheDocument();
   });
 
   it('解析完成后可以再次解析并命中缓存', async () => {

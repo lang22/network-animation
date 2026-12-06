@@ -6,7 +6,7 @@ import { useStepFlow } from '@/hooks/useStepFlow';
 import { DNS_NODES, DnsAnswer, DnsRecordType, buildCachedLookup, buildDnsLookup } from '@/services/protocols/dnsService';
 import {
   Page, Main, Panel, PanelH, PanelC, Btn, FieldLabel, Input, Row, ChoiceBtn,
-  StatusBox, SectionTitle, ResultRow, LogLine, Placeholder,
+  StatusBox, SectionTitle, ResultRow, LogLine, Placeholder, StepNote,
 } from '@/components/Flow/flowStyles';
 
 const DnsVisualizer: React.FC = () => {
@@ -93,8 +93,12 @@ const DnsVisualizer: React.FC = () => {
             <StatusBox $tone={done ? 'done' : flow.status === 'playing' ? 'active' : 'idle'}>
               {statusText}
             </StatusBox>
-            {flow.status === 'playing' && (
-              <Placeholder>第 {flow.currentIndex + 1} / {flow.total} 步</Placeholder>
+            {flow.currentStep && (
+              <StepNote>
+                <span className="step-count">第 {flow.currentIndex + 1} / {flow.total} 步</span>
+                <span className="step-label">{flow.currentStep.label}</span>
+                <span className="step-detail">{flow.currentStep.detail}</span>
+              </StepNote>
             )}
           </PanelC>
         </Panel>
@@ -133,5 +137,6 @@ const DnsVisualizer: React.FC = () => {
 };
 
 export default DnsVisualizer;
+
 
 
