@@ -1,4 +1,4 @@
-// DNS / DHCP / ARP / HTTP 共用的局域网 + 互联网拓扑
+// DNS / DHCP / ARP / HTTP / TCP 共用的局域网 + 互联网拓扑
 import { FlowLink, FlowNode, FlowZone } from '@/types/flowTypes';
 
 /** 局域网分区：192.168.1.0/24 */
@@ -32,6 +32,9 @@ const NODES: FlowNode[] = [
     x: 10,
     y: 50,
     tone: 'client',
+    ip: '192.168.1.10',
+    mac: 'aa:bb:cc:00:00:01',
+    role: '客户端主机',
   },
   {
     id: 'switch',
@@ -40,6 +43,7 @@ const NODES: FlowNode[] = [
     x: 28,
     y: 24,
     tone: 'infra',
+    role: '二层交换机（不参与 IP 通信）',
   },
   {
     id: 'dhcpServer',
@@ -48,6 +52,9 @@ const NODES: FlowNode[] = [
     x: 28,
     y: 76,
     tone: 'server',
+    ip: '192.168.1.1',
+    mac: 'aa:bb:cc:00:00:fe',
+    role: 'DHCP 服务器 / 默认网关',
   },
   {
     id: 'hostB',
@@ -56,6 +63,9 @@ const NODES: FlowNode[] = [
     x: 46,
     y: 24,
     tone: 'server',
+    ip: '192.168.1.20',
+    mac: 'aa:bb:cc:00:00:02',
+    role: '局域网主机（ARP 应答方）',
   },
   {
     id: 'hostC',
@@ -64,6 +74,9 @@ const NODES: FlowNode[] = [
     x: 46,
     y: 76,
     tone: 'server',
+    ip: '192.168.1.30',
+    mac: 'aa:bb:cc:00:00:03',
+    role: '局域网主机（广播域内的旁观者）',
   },
   {
     id: 'gateway',
@@ -72,6 +85,9 @@ const NODES: FlowNode[] = [
     x: 57,
     y: 50,
     tone: 'infra',
+    ip: '192.168.1.254',
+    mac: 'aa:bb:cc:00:00:fd',
+    role: '默认网关 / NAT 出口',
   },
   // ── 互联网 ──
   {
@@ -81,6 +97,9 @@ const NODES: FlowNode[] = [
     x: 74,
     y: 50,
     tone: 'server',
+    ip: '93.184.216.34',
+    mac: '00:1a:2b:3c:4d:5e',
+    role: 'HTTP / HTTPS 服务端',
   },
   {
     id: 'localDns',
@@ -89,6 +108,8 @@ const NODES: FlowNode[] = [
     x: 74,
     y: 22,
     tone: 'infra',
+    ip: '8.8.8.8',
+    role: '递归 DNS 解析器（帮客户端跑完整个查询）',
   },
   {
     id: 'rootDns',
@@ -97,6 +118,8 @@ const NODES: FlowNode[] = [
     x: 88,
     y: 14,
     tone: 'server',
+    ip: '198.41.0.4',
+    role: '根域名服务器（返回顶级域 NS）',
   },
   {
     id: 'tldDns',
@@ -105,6 +128,8 @@ const NODES: FlowNode[] = [
     x: 88,
     y: 44,
     tone: 'server',
+    ip: '192.5.6.30',
+    role: '.com 顶级域服务器（返回权威 NS）',
   },
   {
     id: 'authDns',
@@ -113,6 +138,8 @@ const NODES: FlowNode[] = [
     x: 88,
     y: 74,
     tone: 'server',
+    ip: '93.184.216.35',
+    role: 'example.com 的权威服务器（持有最终记录）',
   },
 ];
 

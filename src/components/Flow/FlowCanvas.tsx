@@ -1,5 +1,5 @@
 import React from 'react';
-import styled, { keyframes } from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
 import { darkTheme } from '@/styles/theme';
 import { FlowLink, FlowNode, FlowPacket, FlowZone } from '@/types/flowTypes';
 
@@ -33,16 +33,64 @@ const ZoneLabel = styled.div`
   font-family: 'JetBrains Mono', monospace;
 `;
 
-const NodeBox = styled.div<{ $tone: FlowNode['tone']; $active: boolean }>`
+const NodeBox = styled.div<{
+  $tone: FlowNode['tone'];
+  $active: boolean;
+  $selected?: boolean;
+  $clickable?: boolean;
+}>`
   position: absolute; transform: translate(-50%, -50%);
   width: 120px; padding: 12px 8px; border-radius: 12px;
   text-align: center; color: #fff; z-index: 10;
   border: 1px solid ${({ $active }) => $active ? darkTheme.colors.primary : 'rgba(255,255,255,0.14)'};
   box-shadow: ${({ $active }) => $active ? `0 0 18px ${darkTheme.colors.glow}` : '0 4px 14px rgba(0,0,0,0.35)'};
-  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+  cursor: ${({ $clickable }) => $clickable ? 'pointer' : 'default'};
   background: linear-gradient(180deg,
     ${({ $tone }) => $tone === 'client' ? '#166534' : $tone === 'infra' ? '#4c1d95' : '#1e3a8a'} 0%,
     ${({ $tone }) => $tone === 'client' ? '#14532d' : $tone === 'infra' ? '#2e1065' : '#172554'} 100%);
+
+  ${({ $clickable }) => $clickable && css`
+    &:hover { transform: translate(-50%, -50%) scale(1.04); }
+  `}
+
+  ${({ $selected }) => $selected && css`
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.35), 0 0 22px rgba(0,212,255,0.45);
+  `}
+`;
+
+/** 点击节点后弹出的设备详情卡片 */
+const DeviceCard = styled.div`
+  position: absolute; z-index: 30; width: 212px; box-sizing: border-box;
+  padding: 10px 12px; border-radius: 10px;
+  background: rgba(8, 14, 26, 0.97);
+  border: 1px solid rgba(0, 212, 255, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 16px rgba(0, 212, 255, 0.12);
+  color: ${darkTheme.colors.text};
+`;
+const CardHead = styled.div`
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 700;
+`;
+const CardClose = styled.button`
+  border: none; background: transparent; color: ${darkTheme.colors.textMuted};
+  font-size: 14px; line-height: 1; cursor: pointer; padding: 0 2px;
+  &:hover { color: #fff; }
+`;
+const CardRow = styled.div`
+  display: flex; gap: 8px; margin-top: 6px; font-size: 10px; line-height: 1.5;
+  span:first-child {
+    width: 30px; flex-shrink: 0; color: ${darkTheme.colors.textMuted};
+  }
+  span:last-child {
+    font-family: 'JetBrains Mono', monospace; color: ${darkTheme.colors.textLight};
+    word-break: break-all;
+  }
+`;
+const CardNote = styled.div`
+  margin-top: 8px; padding-top: 6px; font-size: 9px; line-height: 1.5;
+  color: ${darkTheme.colors.textMuted}; border-top: 1px solid rgba(255,255,255,0.08);
 `;
 
 const NodeLabel = styled.div` font-size: 13px; font-weight: 700; line-height: 1.3; `;
@@ -97,6 +145,8 @@ interface FlowCanvasProps {
 const FlowCanvas: React.FC<FlowCanvasProps> = ({
   nodes, packet, zones = [], links = [], children, testId = 'flow-canvas',
 }) => {
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+
   const nodeById = new Map(nodes.map(node => [node.id, node]));
   const from = packet ? nodeById.get(packet.step.from) : undefined;
   const targetIds = packet
@@ -106,6 +156,15 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({
     .map(id => nodeById.get(id))
     .filter((node): node is FlowNode => Boolean(node));
 
+  const selected = selectedId ? nodeById.get(selectedId) : undefined;
+  const selectedZone = selected
+    ? zones.find(zone =>
+      selected.x >= zone.x && selected.x <= zone.x + zone.w
+      && selected.y >= zone.y && selected.y <= zone.y + zone.h)
+    : undefined;
+  const cardAbove = selected ? selected.y > 60 : false;
+  const cardLeft = selected ? Math.min(Math.max(selected.x, 14), 86) : 50;
+
   const activeIds = new Set<string>();
   if (from) activeIds.add(from.id);
   targets.forEach(target => activeIds.add(target.id));
@@ -113,7 +172,10 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({
   const progress = packet?.progress ?? 0;
 
   return (
-    <CanvasPanel data-testid={testId}>
+    <CanvasPanel
+      data-testid={testId}
+      onClick={() => setSelectedId(null)}
+    >
       {zones.map(zone => (
         <Zone
           key={zone.id}
@@ -150,14 +212,49 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({
       {nodes.map(node => (
         <NodeBox
           key={node.id}
+          data-testid={`node-${node.id}`}
           $tone={node.tone}
           $active={activeIds.has(node.id)}
+          $selected={selectedId === node.id}
+          $clickable
           style={{ left: `${node.x}%`, top: `${node.y}%` }}
+          onClick={event => {
+            event.stopPropagation();
+            setSelectedId(prev => (prev === node.id ? null : node.id));
+          }}
         >
           <NodeLabel>{node.label}</NodeLabel>
           {node.detail && <NodeDetail>{node.detail}</NodeDetail>}
         </NodeBox>
       ))}
+
+      {selected && (
+        <DeviceCard
+          data-testid="device-card"
+          style={{
+            left: `${cardLeft}%`,
+            top: `calc(${selected.y}% ${cardAbove ? '-' : '+'} 46px)`,
+            transform: cardAbove ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
+          }}
+          onClick={event => event.stopPropagation()}
+        >
+          <CardHead>
+            <span>{selected.label}</span>
+            <CardClose type="button" aria-label="关闭设备详情" onClick={() => setSelectedId(null)}>
+              ×
+            </CardClose>
+          </CardHead>
+          <CardRow><span>IP</span><span>{selected.ip ?? '—'}</span></CardRow>
+          <CardRow><span>MAC</span><span>{selected.mac ?? '—'}</span></CardRow>
+          <CardRow><span>角色</span><span>{selected.role ?? '—'}</span></CardRow>
+          <CardRow><span>区域</span><span>{selectedZone?.label ?? '—'}</span></CardRow>
+          {selectedZone?.id === 'internet' && (
+            <CardNote>
+              跨网段访问：本地主机只看到网关的 MAC，报文在公网按 IP 逐跳转发
+            </CardNote>
+          )}
+        </DeviceCard>
+      )}
 
       {from && packet && targets.map(target => (
         <PacketPill

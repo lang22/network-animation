@@ -8,6 +8,19 @@ export interface FlowNode {
   x: number;
   y: number;
   tone: 'client' | 'server' | 'infra';
+  /** 点击节点后展示的设备信息 */
+  ip?: string;
+  mac?: string;
+  role?: string;
+}
+
+/** 点击节点后展示的设备详情 */
+export interface FlowNodeInfo {
+  ip?: string;
+  mac?: string;
+  role?: string;
+  zone?: string;
+  note?: string;
 }
 
 /** 画布上的逻辑分区（局域网 / 互联网） */
