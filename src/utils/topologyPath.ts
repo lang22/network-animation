@@ -1,5 +1,6 @@
-// TCP 报文在统一拓扑上的坐标（百分比）
-import { TOPOLOGY_NODES } from '@/services/protocols/topology';
+// TCP 报文在统一拓扑上的坐标（百分比），沿链路行走
+import { TOPOLOGY_LINKS, TOPOLOGY_NODES } from '@/services/protocols/topology';
+import { buildLinkPath, pointAtProgress, toPoints } from '@/utils/linkPath';
 
 export interface TopologyPoint {
   x: number;
@@ -8,16 +9,15 @@ export interface TopologyPoint {
 
 const nodeById = new Map(TOPOLOGY_NODES.map(node => [node.id, node]));
 
-const HOST_A = nodeById.get('hostA')!;
-const GATEWAY = nodeById.get('gateway')!;
-const WEB_SERVER = nodeById.get('webServer')!;
+/** 主机 A → 交换机 → 网关 → Web 服务器，按链路顺序走 */
+const DOWN_PATH = toPoints(buildLinkPath(TOPOLOGY_NODES, TOPOLOGY_LINKS, 'hostA', 'webServer'));
+const UP_PATH = [...DOWN_PATH].reverse();
 
 /** 轨道 14%..80% 压缩到路径基线上下约 ±18%，避免压到主机 B / 主机 C */
 const LANE_SCALE = 0.55;
 const LANE_ORIGIN = 47;
 
 /**
- * 主机 A ↔ Web 服务器，经网关的两段折线。
  * trackY 沿用原来的轨道百分比，用来给不同消息分道；
  * 分道偏移在两端收敛为 0，让报文从节点本身出发、到达节点本身。
  */
@@ -26,22 +26,26 @@ export function topologyPacketPosition(
   trackY: number,
   progress: number,
 ): TopologyPoint {
-  const start = fromClient ? HOST_A : WEB_SERVER;
-  const end = fromClient ? WEB_SERVER : HOST_A;
+  const points = fromClient ? DOWN_PATH : UP_PATH;
   const lane = (trackY - LANE_ORIGIN) * LANE_SCALE;
   const t = Math.min(Math.max(progress, 0), 1);
+  const point = pointAtProgress(points, t);
 
-  let x: number;
-  let y: number;
-  if (t <= 0.5) {
-    const k = t * 2;
-    x = start.x + (GATEWAY.x - start.x) * k;
-    y = start.y + (GATEWAY.y - start.y) * k;
-  } else {
-    const k = (t - 0.5) * 2;
-    x = GATEWAY.x + (end.x - GATEWAY.x) * k;
-    y = GATEWAY.y + (end.y - GATEWAY.y) * k;
-  }
-
-  return { x, y: y + lane * Math.sin(Math.PI * t) };
+  return { x: point.x, y: point.y + lane * Math.sin(Math.PI * t) };
 }
+
+/** 供测试使用：返回主机 A → Web 服务器的链路节点 id 序列 */
+export function tcpLinkRoute(): string[] {
+  return buildLinkPath(TOPOLOGY_NODES, TOPOLOGY_LINKS, 'hostA', 'webServer').map(node => node.id);
+}
+
+/** 供测试使用：路径总长度（百分比单位） */
+export function tcpRouteLength(): number {
+  return DOWN_PATH.reduce((sum, point, index) => {
+    if (index === 0) return sum;
+    const prev = DOWN_PATH[index - 1];
+    return sum + Math.hypot(point.x - prev.x, point.y - prev.y);
+  }, 0);
+}
+
+export { nodeById };

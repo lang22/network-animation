@@ -1,9 +1,14 @@
 import { TOPOLOGY_NODES } from '@/services/protocols/topology';
-import { topologyPacketPosition } from '../topologyPath';
+import { tcpLinkRoute, tcpRouteLength, topologyPacketPosition } from '../topologyPath';
 
 const node = (id: string) => TOPOLOGY_NODES.find(item => item.id === id)!;
+const distance = (a: string, b: string) => Math.hypot(node(a).x - node(b).x, node(a).y - node(b).y);
 
 describe('topologyPacketPosition', () => {
+  it('follows the links 主机 A → 交换机 → 网关 → Web 服务器', () => {
+    expect(tcpLinkRoute()).toEqual(['hostA', 'switch', 'gateway', 'webServer']);
+  });
+
   it('starts at 主机 A and ends at Web 服务器', () => {
     const start = topologyPacketPosition(true, 47, 0);
     const end = topologyPacketPosition(true, 47, 1);
@@ -14,16 +19,21 @@ describe('topologyPacketPosition', () => {
     expect(end.y).toBeCloseTo(node('webServer').y);
   });
 
-  it('passes the gateway halfway', () => {
-    const middle = topologyPacketPosition(true, 47, 0.5);
+  it('passes the switch and then the gateway', () => {
+    const total = tcpRouteLength();
+    const atSwitch = topologyPacketPosition(true, 47, distance('hostA', 'switch') / total);
+    const atGateway = topologyPacketPosition(
+      true,
+      47,
+      (distance('hostA', 'switch') + distance('switch', 'gateway')) / total,
+    );
 
-    expect(middle.x).toBeCloseTo(node('gateway').x);
-    expect(middle.y).toBeCloseTo(node('gateway').y);
+    expect(atSwitch.x).toBeCloseTo(node('switch').x, 0);
+    expect(atGateway.x).toBeCloseTo(node('gateway').x, 0);
   });
 
-  it('runs the other way for server-to-client packets', () => {
+  it('runs the same route backwards for server-to-client packets', () => {
     expect(topologyPacketPosition(false, 47, 0).x).toBeCloseTo(node('webServer').x);
-    expect(topologyPacketPosition(false, 47, 0.5).x).toBeCloseTo(node('gateway').x);
     expect(topologyPacketPosition(false, 47, 1).x).toBeCloseTo(node('hostA').x);
   });
 

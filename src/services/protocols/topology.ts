@@ -41,7 +41,7 @@ const NODES: FlowNode[] = [
     label: '🔀 交换机',
     detail: '二层转发',
     x: 28,
-    y: 24,
+    y: 50,
     tone: 'infra',
     role: '二层交换机（不参与 IP 通信）',
   },

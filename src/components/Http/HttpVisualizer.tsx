@@ -5,6 +5,7 @@ import { useHttpFlow } from '@/hooks/useHttpFlow';
 import Header from '@/components/Layout/Header';
 import FlowCanvas from '@/components/Flow/FlowCanvas';
 import { TOPOLOGY_LINKS, TOPOLOGY_NODES, TOPOLOGY_ZONES } from '@/services/protocols/topology';
+import { buildLinkPath, pointAtProgress, toPoints } from '@/utils/linkPath';
 import { formatMessage, reasonPhrase, DEFAULT_PATH } from '@/services/protocols/httpService';
 import { HttpFlight, HttpMethod, HttpPhase, HttpVersion, StreamStatus } from '@/types/httpTypes';
 
@@ -165,33 +166,23 @@ const parseHeaders = (text: string): Array<[string, string]> => text
 
 const topoById = new Map(TOPOLOGY_NODES.map(node => [node.id, node]));
 const HOST_A = topoById.get('hostA')!;
-const GATEWAY = topoById.get('gateway')!;
 const WEB_SERVER = topoById.get('webServer')!;
 
+/** 主机 A → 交换机 → 网关 → Web 服务器，沿链路走 */
+const HTTP_PATH = toPoints(buildLinkPath(TOPOLOGY_NODES, TOPOLOGY_LINKS, 'hostA', 'webServer'));
+const HTTP_PATH_BACK = [...HTTP_PATH].reverse();
+
 /**
- * 报文沿「主机 A → 网关 → Web 服务器」两段折线飞行；
- * 每条流给一点垂直偏移，HTTP/2 并发时才看得清是多个包。
+ * 每条流给一点垂直偏移，HTTP/2 并发时才看得清是多个包；
+ * 偏移在两端收敛为 0，报文从节点本身出发。
  */
 function flightPoint(flight: HttpFlight): { x: number; y: number } {
-  const toClient = flight.direction === 'to-client';
-  const start = toClient ? WEB_SERVER : HOST_A;
-  const end = toClient ? HOST_A : WEB_SERVER;
+  const points = flight.direction === 'to-client' ? HTTP_PATH_BACK : HTTP_PATH;
   const lane = flight.streamId ? (flight.streamId - 2) * 6 : 0;
-  const t = flight.progress;
+  const t = Math.min(Math.max(flight.progress, 0), 1);
+  const point = pointAtProgress(points, t);
 
-  let x: number;
-  let y: number;
-  if (t <= 0.5) {
-    const k = t * 2;
-    x = start.x + (GATEWAY.x - start.x) * k;
-    y = start.y + (GATEWAY.y - start.y) * k;
-  } else {
-    const k = (t - 0.5) * 2;
-    x = GATEWAY.x + (end.x - GATEWAY.x) * k;
-    y = GATEWAY.y + (end.y - GATEWAY.y) * k;
-  }
-
-  return { x, y: y + lane };
+  return { x: point.x, y: point.y + lane * Math.sin(Math.PI * t) };
 }
 
 const HttpVisualizer: React.FC = () => {

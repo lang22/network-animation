@@ -2,6 +2,7 @@ import React from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import { darkTheme } from '@/styles/theme';
 import { FlowLink, FlowNode, FlowPacket, FlowZone } from '@/types/flowTypes';
+import { buildLinkPath, pointAtProgress, toPoints } from '@/utils/linkPath';
 
 const CanvasPanel = styled.div`
   position: relative; overflow: hidden;
@@ -256,15 +257,19 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({
         </DeviceCard>
       )}
 
-      {from && packet && targets.map(target => (
-        <PacketPill
-          key={target.id}
-          $x={from.x + (target.x - from.x) * progress}
-          $y={from.y + (target.y - from.y) * progress}
-        >
-          {packet.step.label}
-        </PacketPill>
-      ))}
+      {from && packet && targets.map(target => {
+        // 沿链路走：主机 A → 交换机 → 网关 → 服务器，而不是两点直线
+        const path = buildLinkPath(nodes, links, from.id, target.id);
+        const points = path.length >= 2
+          ? toPoints(path)
+          : [{ x: from.x, y: from.y }, { x: target.x, y: target.y }];
+        const point = pointAtProgress(points, progress);
+        return (
+          <PacketPill key={target.id} $x={point.x} $y={point.y}>
+            {packet.step.label}
+          </PacketPill>
+        );
+      })}
 
       {children}
 
