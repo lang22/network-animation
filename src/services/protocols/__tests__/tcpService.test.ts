@@ -288,4 +288,44 @@ describe('TcpService', () => {
       expect(finPacket.direction).toBe('request');
     });
   });
+
+  describe('serverSendFinalAck', () => {
+    it('acks the client FIN and moves the server to TIME_WAIT', () => {
+      const connection = {
+        ...TcpService.createConnection('192.168.1.10', '192.168.1.20', 54321, 80),
+        state: TcpConnectionState.LAST_ACK,
+        localSeqNum: 300,
+        remoteSeqNum: 400,
+      };
+      const clientFin = {
+        id: 'pkt_client_fin',
+        source: '192.168.1.10:54321',
+        destination: '192.168.1.20:80',
+        payload: 'FIN',
+        timestamp: Date.now(),
+        tcpHeader: {
+          sourcePort: 54321,
+          destinationPort: 80,
+          sequenceNumber: 400,
+          acknowledgmentNumber: 300,
+          headerLength: 5,
+          flags: TcpFlags.FIN | TcpFlags.ACK,
+          windowSize: 65535,
+          checksum: 0,
+          urgentPointer: 0,
+        },
+        layer: 'transport' as const,
+        direction: 'request' as const,
+      };
+
+      const [updatedConn, ackPacket] = TcpService.serverSendFinalAck(connection, clientFin);
+
+      expect(updatedConn.state).toBe(TcpConnectionState.TIME_WAIT);
+      expect(updatedConn.localAckNum).toBe(401);
+      expect(ackPacket.payload).toBe('ACK');
+      expect(ackPacket.direction).toBe('response');
+      expect(ackPacket.source).toBe('192.168.1.20:80');
+      expect(ackPacket.tcpHeader?.acknowledgmentNumber).toBe(401);
+    });
+  });
 });

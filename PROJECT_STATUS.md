@@ -22,11 +22,12 @@
 1. **三次握手动画** - SYN → SYN-ACK → ACK，含完整状态变更
 2. **数据传输动画** - DATA → ACK，显示 SEQ/ACK 数值
 3. **四次挥手动画** - FIN → ACK → FIN → ACK，含 2MSL 等待
-4. **⚡ 一键演示** - 自动完成全流程：握手→发数据→挥手，流程中禁止其他操作
-5. **时间线进度显示** - 顶部悬浮显示当前阶段步骤
-6. **统一拓扑画布** - 报文从主机 A 经网关飞向公网 Web 服务器（`93.184.216.34:80`），轨道分道在两端收敛
-7. **端点状态卡片** - 主机 A / Web 服务器下方各一张卡片：状态徽章、SEQ/ACK、已接收报文列表（可点击）
-8. **数据包详情面板** - 右侧面板展示完整 TCP/IP 头部、载荷等信息
+4. **服务器主动关闭** - 服务器先发 FIN 的四次挥手（客户端被动关闭，服务器最后进入 TIME_WAIT），「服务器关闭」按钮触发
+5. **⚡ 一键演示** - 自动完成全流程：握手→发数据→挥手，流程中禁止其他操作
+6. **时间线进度显示** - 顶部悬浮显示当前阶段步骤
+7. **统一拓扑画布** - 报文从主机 A 经网关飞向公网 Web 服务器（`93.184.216.34:80`），轨道分道在两端收敛
+8. **端点状态卡片** - 主机 A / Web 服务器下方各一张卡片：状态徽章、SEQ/ACK、已接收报文列表（可点击）
+9. **数据包详情面板** - 右侧面板展示完整 TCP/IP 头部、载荷等信息
 
 ### TCP 拥塞控制模拟器 (`/protocol/congestion`)
 
@@ -119,48 +120,56 @@
 ```
 src/
 ├── components/
-│   ├── TcpProtocolVisualizer.tsx  # 主页面组件 (~580行)
+│   ├── TcpProtocolVisualizer.tsx  # TCP 主页面组件
+│   ├── Tcp/TcpTopologyCanvas.tsx  # TCP 画布（统一拓扑 + 端点状态卡片）
+│   ├── Flow/
+│   │   ├── FlowCanvas.tsx         # 拓扑画布（分区/链路/节点/报文/设备详情）
+│   │   └── flowStyles.ts          # DNS/DHCP/ARP 共用的页面骨架与 StepNote
 │   ├── Animation/
-│   │   ├── NetworkCanvas.tsx       # 画布容器（三列布局 + 连接线 + 状态条 + 轨道标签）
-│   │   └── Packet.tsx              # 数据包组件（出现/消失动画 + 拖尾 + 发光选中）
+│   │   └── Packet.tsx             # 数据包组件（出现/消失动画 + 拖尾 + 发光选中）
 │   ├── Panels/
-│   │   └── PacketDetailPanel.tsx   # 数据包详情（概要/地址/IP/TCP/以太网/载荷）
-│   ├── Layout/Header.tsx           # 顶部导航栏
-│   └── ErrorBoundary.tsx           # 错误边界
+│   │   └── PacketDetailPanel.tsx  # 数据包详情（概要/地址/IP/TCP/以太网/载荷）
+│   ├── Layout/Header.tsx          # 顶部导航栏
+│   └── ErrorBoundary.tsx          # 错误边界
 ├── hooks/
-│   └── useTcpAnimation.ts          # 核心动画逻辑 + 业务调度 (~660行)
+│   ├── useTcpAnimation.ts         # TCP 动画逻辑 + 业务调度
+│   ├── useStepFlow.ts             # DNS/DHCP/ARP 的步骤播放器
+│   ├── useHttpFlow.ts             # HTTP/TLS 多流状态机
+│   └── useCongestionControl.ts    # 拥塞控制引擎
 ├── store/slices/
-│   └── simulationSlice.ts          # Redux 状态（含 ActivePacket/AnimationUI/等）
+│   ├── simulationSlice.ts         # TCP 状态（含 ActivePacket/AnimationUI/等）
+│   └── congestionSlice.ts         # 拥塞控制状态
 ├── services/protocols/
-│   └── tcpService.ts               # TCP 协议逻辑（创建连接/握手/数据/挥手）
+│   ├── tcpService.ts              # TCP 协议逻辑（创建连接/握手/数据/挥手）
+│   ├── httpService.ts             # HTTP 报文构造
+│   ├── dnsService.ts / dhcpService.ts / arpService.ts   # 三个协议的步骤脚本
+│   └── topology.ts                # 五协议共用的局域网 + 互联网拓扑
 ├── utils/
-│   └── constants.ts                # 位置计算 + 动画配置 + 轨道定义
+│   ├── constants.ts               # 动画配置 + 轨道定义 + 网络默认值
+│   ├── topologyPath.ts            # TCP 报文沿链路的坐标
+│   └── linkPath.ts                # 链路 BFS 寻路 + 按距离插值
 ├── styles/
-│   └── theme.ts                    # 深色主题 + 数据包/节点颜色
+│   └── theme.ts                   # 深色主题 + 数据包/节点颜色
 └── types/
-    └── networkTypes.ts             # TCP/IP/以太网类型定义
+    ├── networkTypes.ts            # TCP/IP/以太网类型定义
+    └── flowTypes.ts               # 拓扑节点/分区/链路/步骤类型
 ```
+
+> 注意：TCP 页面已经改用 `TcpTopologyCanvas` + `FlowCanvas`，旧的 `components/Animation/NetworkCanvas.tsx` 已删除。
 
 ### 数据包动画坐标系
 
+TCP 报文不再用「客户端盒子 → 通道 → 服务端盒子」的像素坐标，而是跑在统一拓扑上：
+
 ```
-┌─────────────┬────────────────────────────┬─────────────┐
-│   客户端    │          通道区域           │   服务端    │
-│   120px     │            1fr             │   120px     │
-│             │                            │             │
-│  clientBox  │  ◄── 数据包飞行范围 ──►     │  serverBox  │
-│  Right      │                            │  Left       │
-│  (136px)    │  拖尾──🔵──▶ DATA           │  (W-136px)  │
-│             │                            │             │
-└─────────────┴────────────────────────────┴─────────────┘
+主机 A(10%,50%) ── 交换机(28%,50%) ── 网关(57%,50%) ── Web 服务器(74%,50%)
 ```
 
-- `clientBoxRight`: `OUTER_PADDING + ENDPOINT_WIDTH = 16 + 120 = 136` (不含 gap)
-- `serverBoxLeft`: `containerWidth - OUTER_PADDING - ENDPOINT_WIDTH = containerWidth - 136`
-- 数据包使用中心点定位，`transform: translate(-50%, -50%)`
-- 起始/结束边缘精确贴合端点盒子，不包含 gap
+- 路径由 `utils/linkPath.ts` 在 `TOPOLOGY_LINKS` 上做 BFS 得到，`pointAtProgress` 按段长等速插值
+- 报文坐标是百分比；`Packet` 组件用 `percent` 模式输出 `left/top` 百分比
+- 分道：原 `trackY`（14%..80%）压缩成路径两侧 ±18% 的垂直偏移，并在两端按 `sin(πt)` 收敛为 0
 
-### 轨道位置分配
+### 轨道位置分配（历史数值）
 
 ```
 轨道Y%  │  标签         │  用途
@@ -174,6 +183,28 @@ src/
   70    │  传输/挥手     │  DATA_ACK / FIN2
   80    │  挥手          │  ACK2
 ```
+
+现在这些数值只用来算分道偏移，不再对应固定像素轨道。
+
+## 最近修改 (2026-12-13)
+
+### 首页状态与文档清理
+
+1. **首页徽章** — HTTP / DNS / DHCP / ARP 四张卡从「🚧 开发中」改为「✅ 可用」，六张卡现在一致
+2. **文档修正** — 项目结构树与文件速查表去掉已删除的 `NetworkCanvas.tsx`，补上 `TcpTopologyCanvas`、`FlowCanvas`、`topology.ts`、`linkPath.ts`、`topologyPath.ts`；坐标系与轨道说明改为「沿链路 + 分道偏移」的新实现
+3. **待完善清单更新** — 标注已完成/已决定不做的项（拥塞页接拓扑）
+
+### TCP 服务器主动关闭
+
+1. **服务层补齐** — 新增 `serverSendFinalAck(connection, clientFin)`，返回服务器最终 ACK 与 `TIME_WAIT` 状态
+2. **hook** — `useTcpAnimation` 新增 `performServerClose()`：服务器 FIN → 客户端 ACK（CLOSE_WAIT）→ 客户端 FIN（LAST_ACK）→ 服务器 ACK（TIME_WAIT）→ 双方 CLOSED
+3. **页面** — 左栏新增「服务器关闭」按钮（与「关闭连接」并列，仅 ESTABLISHED 可用）
+4. **测试** — `serverSendFinalAck` 单测 + TCP 页面组件测试
+
+### TCP 页面组件测试
+
+1. **新增 `TcpProtocolVisualizer.test.tsx`** — 4 个用例：渲染五个按钮、握手后 ESTABLISHED、未连接时关闭类按钮禁用、服务器主动关闭走完并断开
+2. **测试** — 共 147 个
 
 ## 最近修改 (2026-12-06)
 
@@ -474,8 +505,8 @@ TCP 模块告一段落，HTTP 后续开发切到 `feature/http-protocol` 分支�
 ### 中优先级
 
 1. **HTTP/2 服务器推送与流优先级** — 多路复用已经做完；下一步可以做 push promise（服务器主动推资源）和依赖树优先级
-2. **多种关闭场景** — 同时关闭/服务器主动关闭/半关闭
-3. **更细的单步** — 现在是「一次一轮 RTT」，还可以细到逐 ACK / 逐重传事件
+2. **TCP 混合关闭场景** — 服务器主动关闭已有按钮；还差同时关闭（双方同时发 FIN）与半关闭（一方关、另一方继续发数据）
+3. **更细的单步** — 拥塞控制页已有单步；TCP 握手页还可以做成逐步执行
 
 ### 低优先级
 
@@ -484,6 +515,10 @@ TCP 模块告一段落，HTTP 后续开发切到 `feature/http-protocol` 分支�
 3. **多连接支持** — 同时展示多个 TCP 连接
 4. **通道粒子背景** — 流动网格/粒子，增强"网络传输"感
 
+### 已决定不做
+
+- **拥塞控制页接统一拓扑** — 泳道画布更适合批量数据流与丢包演示
+
 ## 文件路径速查
 
 | 功能 | 文件路径 |
@@ -491,8 +526,10 @@ TCP 模块告一段落，HTTP 后续开发切到 `feature/http-protocol` 分支�
 | 主页面 | `src/components/TcpProtocolVisualizer.tsx` |
 | 动画逻辑 | `src/hooks/useTcpAnimation.ts` |
 | 状态管理 | `src/store/slices/simulationSlice.ts` |
-| 位置计算 | `src/utils/constants.ts` |
-| 画布组件 | `src/components/Animation/NetworkCanvas.tsx` |
+| 报文坐标 | `src/utils/topologyPath.ts`（TCP）、`src/utils/linkPath.ts`（链路寻路） |
+| TCP 画布 | `src/components/Tcp/TcpTopologyCanvas.tsx` |
+| 拓扑画布 | `src/components/Flow/FlowCanvas.tsx` |
+| 拓扑数据 | `src/services/protocols/topology.ts` |
 | 数据包组件 | `src/components/Animation/Packet.tsx` |
 | 详情面板 | `src/components/Panels/PacketDetailPanel.tsx` |
 | TCP服务 | `src/services/protocols/tcpService.ts` |
@@ -526,11 +563,12 @@ TCP 模块告一段落，HTTP 后续开发切到 `feature/http-protocol` 分支�
 npm install          # 安装依赖
 npm run dev          # 开发服务器 http://localhost:3000
 npm run build        # 生产构建
-npm test             # 运行测试 (142 tests)
+npm test             # 运行测试 (147 tests)
 npm run lint         # ESLint 检查
 npm run test:coverage # 覆盖率（逻辑层门槛）
 npm run verify:ui    # 需要先 npm start：截图验收布局与快重传
 ```
+
 
 
 

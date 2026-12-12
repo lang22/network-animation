@@ -1,4 +1,4 @@
-import React, { FC } from 'react';
+﻿import React, { FC } from 'react';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import { darkTheme } from '@/styles/theme';
@@ -179,7 +179,7 @@ const protocols = [
         name: 'HTTP 协议',
         description: '超文本传输协议，用于在 Web 浏览器和服务器之间传输网页内容',
         icon: '🌐',
-        available: false,
+        available: true,
         path: '/protocol/http'
     },
     {
@@ -187,7 +187,7 @@ const protocols = [
         name: 'DNS 协议',
         description: '域名系统协议，将人类可读的域名转换为机器可读的 IP 地址',
         icon: '📡',
-        available: false,
+        available: true,
         path: '/protocol/dns'
     },
     {
@@ -195,7 +195,7 @@ const protocols = [
         name: 'DHCP 协议',
         description: '动态主机配置协议，自动分配 IP 地址给网络设备',
         icon: '⚙️',
-        available: false,
+        available: true,
         path: '/protocol/dhcp'
     },
     {
@@ -203,7 +203,7 @@ const protocols = [
         name: 'ARP 协议',
         description: '地址解析协议，在局域网内把 IP 地址解析成 MAC 地址',
         icon: '📣',
-        available: false,
+        available: true,
         path: '/protocol/arp'
     }
 ];

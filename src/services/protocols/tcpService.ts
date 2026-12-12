@@ -474,4 +474,39 @@ export class TcpService {
 
     return updatedConn;
   }
+
+  // 服务器对客户端的 FIN 发送最终 ACK（服务器进入 TIME_WAIT）
+  static serverSendFinalAck(
+    connection: TcpConnection,
+    clientFin: NetworkPacket
+  ): [TcpConnection, NetworkPacket] {
+    const ackPacket: NetworkPacket = {
+      id: `pkt_${Date.now()}_server_final_ack`,
+      source: `${connection.destinationIp}:${connection.destinationPort}`,
+      destination: `${connection.sourceIp}:${connection.sourcePort}`,
+      payload: 'ACK',
+      timestamp: Date.now(),
+      tcpHeader: {
+        sourcePort: connection.destinationPort,
+        destinationPort: connection.sourcePort,
+        sequenceNumber: connection.remoteSeqNum,
+        acknowledgmentNumber: clientFin.tcpHeader!.sequenceNumber + 1,
+        headerLength: 5,
+        flags: TcpFlags.ACK,
+        windowSize: connection.windowSize,
+        checksum: 0,
+        urgentPointer: 0,
+      },
+      layer: 'transport',
+      direction: 'response',
+    };
+
+    const updatedConn: TcpConnection = {
+      ...connection,
+      state: TcpConnectionState.TIME_WAIT,
+      localAckNum: clientFin.tcpHeader!.sequenceNumber + 1,
+    };
+
+    return [updatedConn, ackPacket];
+  }
 }

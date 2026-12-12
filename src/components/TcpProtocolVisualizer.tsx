@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { useTcpAnimation } from '@/hooks/useTcpAnimation';
 import { TcpConnectionState } from '@/types/networkTypes';
@@ -367,6 +367,7 @@ const TcpProtocolVisualizer: React.FC = () => {
         performHandshake,
         performDataTransfer,
         performClose,
+        performServerClose,
         performFullFlow,
         resetConnection,
         updateContainerSize,
@@ -398,6 +399,7 @@ const TcpProtocolVisualizer: React.FC = () => {
     const handleHandshake = useCallback(() => performHandshake(), [performHandshake]);
     const handleDataTransfer = useCallback(() => performDataTransfer(), [performDataTransfer]);
     const handleClose = useCallback(() => performClose(), [performClose]);
+    const handleServerClose = useCallback(() => performServerClose(), [performServerClose]);
     const handleReset = useCallback(() => resetConnection(), [resetConnection]);
     const handleFullFlow = useCallback(() => performFullFlow(), [performFullFlow]);
 
@@ -455,6 +457,13 @@ const TcpProtocolVisualizer: React.FC = () => {
                                 disabled={isPlaying || fullFlowActive || !connection || connection.state !== TcpConnectionState.ESTABLISHED}
                             >
                                 关闭连接
+                            </Button>
+                            <Button
+                                $variant="danger"
+                                onClick={handleServerClose}
+                                disabled={isPlaying || fullFlowActive || !connection || connection.state !== TcpConnectionState.ESTABLISHED}
+                            >
+                                服务器关闭
                             </Button>
                             <Button onClick={handleReset} disabled={isPlaying || fullFlowActive}>
                                 重置
@@ -595,3 +604,4 @@ const TcpProtocolVisualizer: React.FC = () => {
 };
 
 export default TcpProtocolVisualizer;
+
