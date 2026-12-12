@@ -696,6 +696,167 @@ export const useTcpAnimation = (speed: number = 1) => {
         }
     }, [dispatch, animatePacketMove]);
 
+    // 半关闭：客户端关闭发送方向，服务器 ACK 后继续发数据
+    const performHalfClose = useCallback(async () => {
+        const conn = connectionRef.current;
+        if (!conn || !isMountedRef.current) return;
+        if (conn.state !== TcpConnectionState.ESTABLISHED) return;
+
+        dispatch(play());
+        dispatch(setCurrentPhase('close'));
+        dispatch(setAnimationStatus('开始半关闭演示...'));
+
+        dispatch(setClientState(TcpConnectionState.ESTABLISHED));
+        dispatch(setServerState(TcpConnectionState.ESTABLISHED));
+
+        try {
+            let currentConnection = conn;
+
+            // 步骤 1 — 客户端发送 FIN，关闭自己的发送方向
+            dispatch(setAnimationStatus('步骤 1/6: 客户端发送 FIN（关闭发送方向）'));
+            dispatch(setClientState(TcpConnectionState.FIN_WAIT_1));
+
+            const [connAfterFin, finPacket] = TcpService.initiateClose(currentConnection);
+            currentConnection = connAfterFin;
+            dispatch(setConnection(currentConnection));
+
+            dispatch(addPacketToHistory({
+                id: `half_fin1_${Date.now()}`,
+                packet: finPacket,
+                timestamp: Date.now(),
+                phase: 'close'
+            }));
+
+            await animatePacketMove(true, NETWORK_POSITIONS.TRACKS.FIN1, 'FIN', finPacket, 'half_fin1');
+            if (!isMountedRef.current) return;
+
+            // 步骤 2 — 服务器 ACK，进入 CLOSE_WAIT，但仍可发送数据
+            dispatch(setAnimationStatus('步骤 2/6: 服务器 ACK（CLOSE_WAIT，仍可发数据）'));
+            dispatch(setClientState(TcpConnectionState.FIN_WAIT_2));
+            dispatch(setServerState(TcpConnectionState.CLOSE_WAIT));
+
+            const [connAfterAck, ackPacket] = TcpService.handleFinAndSendAck(
+                { ...currentConnection, state: TcpConnectionState.ESTABLISHED },
+                finPacket
+            );
+            currentConnection = connAfterAck;
+            dispatch(setConnection(currentConnection));
+
+            dispatch(addPacketToHistory({
+                id: `half_ack1_${Date.now()}`,
+                packet: ackPacket,
+                timestamp: Date.now(),
+                phase: 'close'
+            }));
+
+            await animatePacketMove(false, NETWORK_POSITIONS.TRACKS.FIN1_ACK, 'ACK', ackPacket, 'half_ack1');
+            if (!isMountedRef.current) return;
+
+            // 步骤 3 — 服务器继续发送数据（半关闭的关键：客户端仍能接收）
+            dispatch(setAnimationStatus('步骤 3/6: 服务器继续发送数据'));
+            dispatch(setServerState(TcpConnectionState.CLOSE_WAIT));
+
+            const [connAfterData, dataPacket] = TcpService.serverSendData(currentConnection, 'Bye, still here!');
+            currentConnection = connAfterData;
+            dispatch(setConnection(currentConnection));
+
+            dispatch(addPacketToHistory({
+                id: `half_data_${Date.now()}`,
+                packet: dataPacket,
+                timestamp: Date.now(),
+                phase: 'data'
+            }));
+
+            await animatePacketMove(false, NETWORK_POSITIONS.TRACKS.DATA, 'DATA', dataPacket, 'half_data');
+            if (!isMountedRef.current) return;
+
+            // 步骤 4 — 客户端确认收到的数据
+            dispatch(setAnimationStatus('步骤 4/6: 客户端确认数据'));
+            const [connAfterDataAck, dataAckPacket] = TcpService.clientAckServerData(
+                currentConnection,
+                dataPacket
+            );
+            currentConnection = connAfterDataAck;
+            dispatch(setConnection(currentConnection));
+
+            dispatch(addPacketToHistory({
+                id: `half_data_ack_${Date.now()}`,
+                packet: dataAckPacket,
+                timestamp: Date.now(),
+                phase: 'data'
+            }));
+
+            await animatePacketMove(true, NETWORK_POSITIONS.TRACKS.DATA_ACK, 'ACK', dataAckPacket, 'half_data_ack');
+            if (!isMountedRef.current) return;
+
+            // 步骤 5 — 服务器发送 FIN，关闭自己的发送方向
+            dispatch(setAnimationStatus('步骤 5/6: 服务器发送 FIN'));
+            dispatch(setServerState(TcpConnectionState.LAST_ACK));
+
+            const [connAfterServerFin, serverFinPacket] = TcpService.serverSendHalfCloseFin(
+                { ...currentConnection, state: TcpConnectionState.CLOSE_WAIT }
+            );
+            currentConnection = connAfterServerFin;
+            dispatch(setConnection(currentConnection));
+
+            dispatch(addPacketToHistory({
+                id: `half_fin2_${Date.now()}`,
+                packet: serverFinPacket,
+                timestamp: Date.now(),
+                phase: 'close'
+            }));
+
+            await animatePacketMove(false, NETWORK_POSITIONS.TRACKS.FIN2, 'FIN', serverFinPacket, 'half_fin2');
+            if (!isMountedRef.current) return;
+
+            // 步骤 6 — 客户端确认，进入 TIME_WAIT
+            dispatch(setAnimationStatus('步骤 6/6: 客户端 ACK，进入 TIME_WAIT'));
+            dispatch(setClientState(TcpConnectionState.TIME_WAIT));
+            dispatch(setServerState(TcpConnectionState.CLOSED));
+
+            const [connFinal, finalAckPacket] = TcpService.clientFinishHalfClose(
+                currentConnection,
+                serverFinPacket
+            );
+            currentConnection = connFinal;
+            dispatch(setConnection(currentConnection));
+
+            dispatch(addPacketToHistory({
+                id: `half_final_ack_${Date.now()}`,
+                packet: finalAckPacket,
+                timestamp: Date.now(),
+                phase: 'close'
+            }));
+
+            await animatePacketMove(true, NETWORK_POSITIONS.TRACKS.FIN2_ACK, 'ACK', finalAckPacket, 'half_final_ack');
+            if (!isMountedRef.current) return;
+
+            // 2MSL 后客户端关闭
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            dispatch(setClientState(TcpConnectionState.CLOSED));
+
+            dispatch(setConnection(null));
+            dispatch(setAnimationStatus('✅ 半关闭演示完成：一方关闭后，另一方仍可发送数据'));
+            dispatch(setActiveLayers([]));
+
+            timeoutRef.current = setTimeout(() => {
+                if (isMountedRef.current) {
+                    dispatch(setAnimationStatus(''));
+                    dispatch(pause());
+                }
+            }, ANIMATION_DURATION.CLEANUP_DELAY);
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : '未知错误';
+            dispatch(setError({
+                hasError: true,
+                message: '半关闭演示失败',
+                details: errorMessage,
+                phase: 'close'
+            }));
+            dispatch(setAnimationStatus('❌ 半关闭演示失败'));
+        }
+    }, [dispatch, animatePacketMove]);
+
     // 重置连接
     const resetConnection = useCallback(() => {
         cleanupAnimation();
@@ -777,6 +938,7 @@ export const useTcpAnimation = (speed: number = 1) => {
         performDataTransfer,
         performClose,
         performServerClose,
+        performHalfClose,
         performFullFlow,
         resetConnection,
         clearErrorState,

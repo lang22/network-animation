@@ -368,6 +368,7 @@ const TcpProtocolVisualizer: React.FC = () => {
         performDataTransfer,
         performClose,
         performServerClose,
+        performHalfClose,
         performFullFlow,
         resetConnection,
         updateContainerSize,
@@ -400,6 +401,7 @@ const TcpProtocolVisualizer: React.FC = () => {
     const handleDataTransfer = useCallback(() => performDataTransfer(), [performDataTransfer]);
     const handleClose = useCallback(() => performClose(), [performClose]);
     const handleServerClose = useCallback(() => performServerClose(), [performServerClose]);
+    const handleHalfClose = useCallback(() => performHalfClose(), [performHalfClose]);
     const handleReset = useCallback(() => resetConnection(), [resetConnection]);
     const handleFullFlow = useCallback(() => performFullFlow(), [performFullFlow]);
 
@@ -464,6 +466,13 @@ const TcpProtocolVisualizer: React.FC = () => {
                                 disabled={isPlaying || fullFlowActive || !connection || connection.state !== TcpConnectionState.ESTABLISHED}
                             >
                                 服务器关闭
+                            </Button>
+                            <Button
+                                $variant="secondary"
+                                onClick={handleHalfClose}
+                                disabled={isPlaying || fullFlowActive || !connection || connection.state !== TcpConnectionState.ESTABLISHED}
+                            >
+                                半关闭
                             </Button>
                             <Button onClick={handleReset} disabled={isPlaying || fullFlowActive}>
                                 重置

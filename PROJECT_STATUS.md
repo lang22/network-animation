@@ -23,11 +23,12 @@
 2. **数据传输动画** - DATA → ACK，显示 SEQ/ACK 数值
 3. **四次挥手动画** - FIN → ACK → FIN → ACK，含 2MSL 等待
 4. **服务器主动关闭** - 服务器先发 FIN 的四次挥手（客户端被动关闭，服务器最后进入 TIME_WAIT），「服务器关闭」按钮触发
-5. **⚡ 一键演示** - 自动完成全流程：握手→发数据→挥手，流程中禁止其他操作
-6. **时间线进度显示** - 顶部悬浮显示当前阶段步骤
-7. **统一拓扑画布** - 报文从主机 A 经网关飞向公网 Web 服务器（`93.184.216.34:80`），轨道分道在两端收敛
-8. **端点状态卡片** - 主机 A / Web 服务器下方各一张卡片：状态徽章、SEQ/ACK、已接收报文列表（可点击）
-9. **数据包详情面板** - 右侧面板展示完整 TCP/IP 头部、载荷等信息
+5. **半关闭（Half-Close）** - 客户端发 FIN 后进入 FIN_WAIT_2，服务器 ACK 进入 CLOSE_WAIT 后**继续发送数据**（「Bye, still here!」），客户端仍能接收并确认，最后服务器再发 FIN 收尾
+6. **⚡ 一键演示** - 自动完成全流程：握手→发数据→挥手，流程中禁止其他操作
+7. **时间线进度显示** - 顶部悬浮显示当前阶段步骤
+8. **统一拓扑画布** - 报文从主机 A 经网关飞向公网 Web 服务器（`93.184.216.34:80`），轨道分道在两端收敛
+9. **端点状态卡片** - 主机 A / Web 服务器下方各一张卡片：状态徽章、SEQ/ACK、已接收报文列表（可点击）
+10. **数据包详情面板** - 右侧面板展示完整 TCP/IP 头部、载荷等信息
 
 ### TCP 拥塞控制模拟器 (`/protocol/congestion`)
 
@@ -200,6 +201,13 @@ TCP 报文不再用「客户端盒子 → 通道 → 服务端盒子」的像素
 2. **hook** — `useTcpAnimation` 新增 `performServerClose()`：服务器 FIN → 客户端 ACK（CLOSE_WAIT）→ 客户端 FIN（LAST_ACK）→ 服务器 ACK（TIME_WAIT）→ 双方 CLOSED
 3. **页面** — 左栏新增「服务器关闭」按钮（与「关闭连接」并列，仅 ESTABLISHED 可用）
 4. **测试** — `serverSendFinalAck` 单测 + TCP 页面组件测试
+
+### TCP 半关闭
+
+1. **服务层** — 新增 `serverSendData`（服务器在 CLOSE_WAIT 继续发数据）、`clientAckServerData`（客户端确认数据）、`serverSendHalfCloseFin`（服务器发 FIN 进 LAST_ACK）、`clientFinishHalfClose`（客户端确认后进 TIME_WAIT）
+2. **hook** — `performHalfClose()` 六步：客户端 FIN → 服务器 ACK（CLOSE_WAIT）→ 服务器 DATA → 客户端 ACK → 服务器 FIN → 客户端 ACK（TIME_WAIT）
+3. **页面** — 左栏新增「半关闭」按钮，仅 ESTABLISHED 可用
+4. **测试** — 4 个服务层单测 + 1 个页面完整流程用例，共 152 个
 
 ### TCP 页面组件测试
 
@@ -505,7 +513,7 @@ TCP 模块告一段落，HTTP 后续开发切到 `feature/http-protocol` 分支�
 ### 中优先级
 
 1. **HTTP/2 服务器推送与流优先级** — 多路复用已经做完；下一步可以做 push promise（服务器主动推资源）和依赖树优先级
-2. **TCP 混合关闭场景** — 服务器主动关闭已有按钮；还差同时关闭（双方同时发 FIN）与半关闭（一方关、另一方继续发数据）
+2. **TCP 同时关闭** — 服务器主动关闭与半关闭都已实现；还差双方同时发 FIN 的「同时关闭」场景
 3. **更细的单步** — 拥塞控制页已有单步；TCP 握手页还可以做成逐步执行
 
 ### 低优先级
@@ -563,11 +571,12 @@ TCP 模块告一段落，HTTP 后续开发切到 `feature/http-protocol` 分支�
 npm install          # 安装依赖
 npm run dev          # 开发服务器 http://localhost:3000
 npm run build        # 生产构建
-npm test             # 运行测试 (147 tests)
+npm test             # 运行测试 (152 tests)
 npm run lint         # ESLint 检查
 npm run test:coverage # 覆盖率（逻辑层门槛）
 npm run verify:ui    # 需要先 npm start：截图验收布局与快重传
 ```
+
 
 
 

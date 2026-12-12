@@ -509,4 +509,142 @@ export class TcpService {
 
     return [updatedConn, ackPacket];
   }
+
+  // ========== 半关闭：客户端关闭发送方向，服务器继续发数据 ==========
+
+  // 服务器在客户端 FIN 之后继续发送数据
+  static serverSendData(connection: TcpConnection, data: string): [TcpConnection, NetworkPacket] {
+    const dataPacket: NetworkPacket = {
+      id: `pkt_${Date.now()}_server_data`,
+      source: `${connection.destinationIp}:${connection.destinationPort}`,
+      destination: `${connection.sourceIp}:${connection.sourcePort}`,
+      payload: data,
+      timestamp: Date.now(),
+      tcpHeader: {
+        sourcePort: connection.destinationPort,
+        destinationPort: connection.sourcePort,
+        sequenceNumber: connection.remoteSeqNum,
+        acknowledgmentNumber: connection.localAckNum,
+        headerLength: 5,
+        flags: TcpFlags.PSH | TcpFlags.ACK,
+        windowSize: connection.windowSize,
+        checksum: 0,
+        urgentPointer: 0,
+      },
+      layer: 'transport',
+      direction: 'response',
+    };
+
+    const updatedConn: TcpConnection = {
+      ...connection,
+      remoteSeqNum: connection.remoteSeqNum + data.length,
+    };
+
+    return [updatedConn, dataPacket];
+  }
+
+  // 客户端确认服务器的数据（半关闭期间仍可接收）
+  static clientAckServerData(
+    connection: TcpConnection,
+    dataPacket: NetworkPacket
+  ): [TcpConnection, NetworkPacket] {
+    const payloadLength = typeof dataPacket.payload === 'string' ? dataPacket.payload.length : 1;
+    const ackPacket: NetworkPacket = {
+      id: `pkt_${Date.now()}_client_data_ack`,
+      source: `${connection.sourceIp}:${connection.sourcePort}`,
+      destination: `${connection.destinationIp}:${connection.destinationPort}`,
+      payload: 'ACK',
+      timestamp: Date.now(),
+      tcpHeader: {
+        sourcePort: connection.sourcePort,
+        destinationPort: connection.destinationPort,
+        sequenceNumber: connection.localSeqNum,
+        acknowledgmentNumber: dataPacket.tcpHeader!.sequenceNumber + payloadLength,
+        headerLength: 5,
+        flags: TcpFlags.ACK,
+        windowSize: connection.windowSize,
+        checksum: 0,
+        urgentPointer: 0,
+      },
+      layer: 'transport',
+      direction: 'request',
+    };
+
+    const updatedConn: TcpConnection = {
+      ...connection,
+      remoteSeqNum: dataPacket.tcpHeader!.sequenceNumber,
+      localAckNum: dataPacket.tcpHeader!.sequenceNumber + payloadLength,
+    };
+
+    return [updatedConn, ackPacket];
+  }
+
+  // 半关闭收尾：客户端确认服务器的 FIN，进入 TIME_WAIT
+  // 半关闭：服务器在客户端 FIN 之后发送自己的 FIN
+  static serverSendHalfCloseFin(connection: TcpConnection): [TcpConnection, NetworkPacket] {
+    const finPacket: NetworkPacket = {
+      id: `pkt_${Date.now()}_server_half_fin`,
+      source: `${connection.destinationIp}:${connection.destinationPort}`,
+      destination: `${connection.sourceIp}:${connection.sourcePort}`,
+      payload: 'FIN',
+      timestamp: Date.now(),
+      tcpHeader: {
+        sourcePort: connection.destinationPort,
+        destinationPort: connection.sourcePort,
+        sequenceNumber: connection.remoteSeqNum,
+        acknowledgmentNumber: connection.localAckNum,
+        headerLength: 5,
+        flags: TcpFlags.FIN | TcpFlags.ACK,
+        windowSize: connection.windowSize,
+        checksum: 0,
+        urgentPointer: 0,
+      },
+      layer: 'transport',
+      direction: 'response',
+    };
+
+    const updatedConn: TcpConnection = {
+      ...connection,
+      state: TcpConnectionState.LAST_ACK,
+      remoteSeqNum: connection.remoteSeqNum + 1,
+    };
+
+    return [updatedConn, finPacket];
+  }
+
+  // 半关闭收尾：客户端确认服务器的 FIN，进入 TIME_WAIT
+  static clientFinishHalfClose(
+    connection: TcpConnection,
+    serverFin: NetworkPacket
+  ): [TcpConnection, NetworkPacket] {
+    const ackPacket: NetworkPacket = {
+      id: `pkt_${Date.now()}_half_close_ack`,
+      source: `${connection.sourceIp}:${connection.sourcePort}`,
+      destination: `${connection.destinationIp}:${connection.destinationPort}`,
+      payload: 'ACK',
+      timestamp: Date.now(),
+      tcpHeader: {
+        sourcePort: connection.sourcePort,
+        destinationPort: connection.destinationPort,
+        sequenceNumber: connection.localSeqNum,
+        acknowledgmentNumber: serverFin.tcpHeader!.sequenceNumber + 1,
+        headerLength: 5,
+        flags: TcpFlags.ACK,
+        windowSize: connection.windowSize,
+        checksum: 0,
+        urgentPointer: 0,
+      },
+      layer: 'transport',
+      direction: 'request',
+    };
+
+    const updatedConn: TcpConnection = {
+      ...connection,
+      state: TcpConnectionState.TIME_WAIT,
+      remoteSeqNum: serverFin.tcpHeader!.sequenceNumber,
+      localAckNum: serverFin.tcpHeader!.sequenceNumber + 1,
+    };
+
+    return [updatedConn, ackPacket];
+  }
 }

@@ -328,4 +328,75 @@ describe('TcpService', () => {
       expect(ackPacket.tcpHeader?.acknowledgmentNumber).toBe(401);
     });
   });
+
+  describe('半关闭', () => {
+    const base = () => ({
+      ...TcpService.createConnection('192.168.1.10', '192.168.1.20', 54321, 80),
+      state: TcpConnectionState.CLOSE_WAIT,
+      localSeqNum: 300,
+      remoteSeqNum: 400,
+    });
+
+    it('serverSendData 从服务器发数据，并推进服务器序号', () => {
+      const [updatedConn, dataPacket] = TcpService.serverSendData(base(), 'bye');
+
+      expect(dataPacket.direction).toBe('response');
+      expect(dataPacket.source).toBe('192.168.1.20:80');
+      expect(dataPacket.payload).toBe('bye');
+      expect(dataPacket.tcpHeader?.flags).toBe(TcpFlags.PSH | TcpFlags.ACK);
+      expect(updatedConn.remoteSeqNum).toBe(403);
+      expect(updatedConn.state).toBe(TcpConnectionState.CLOSE_WAIT);
+    });
+
+    it('clientAckServerData 由客户端确认服务器数据', () => {
+      const connection = base();
+      const [withData, dataPacket] = TcpService.serverSendData(connection, 'bye');
+      const [updatedConn, ackPacket] = TcpService.clientAckServerData(withData, dataPacket);
+
+      expect(ackPacket.direction).toBe('request');
+      expect(ackPacket.source).toBe('192.168.1.10:54321');
+      expect(ackPacket.tcpHeader?.acknowledgmentNumber).toBe(403);
+      expect(updatedConn.localAckNum).toBe(403);
+    });
+
+    it('serverSendHalfCloseFin 从服务器发 FIN，进入 LAST_ACK', () => {
+      const [updatedConn, finPacket] = TcpService.serverSendHalfCloseFin(base());
+
+      expect(finPacket.direction).toBe('response');
+      expect(finPacket.payload).toBe('FIN');
+      expect(finPacket.tcpHeader?.flags).toBe(TcpFlags.FIN | TcpFlags.ACK);
+      expect(updatedConn.state).toBe(TcpConnectionState.LAST_ACK);
+      expect(updatedConn.remoteSeqNum).toBe(401);
+    });
+
+    it('clientFinishHalfClose 确认服务器 FIN，进入 TIME_WAIT', () => {
+      const connection = { ...base(), state: TcpConnectionState.LAST_ACK };
+      const serverFin = {
+        id: 'pkt_server_fin',
+        source: '192.168.1.20:80',
+        destination: '192.168.1.10:54321',
+        payload: 'FIN',
+        timestamp: Date.now(),
+        tcpHeader: {
+          sourcePort: 80,
+          destinationPort: 54321,
+          sequenceNumber: 400,
+          acknowledgmentNumber: 300,
+          headerLength: 5,
+          flags: TcpFlags.FIN | TcpFlags.ACK,
+          windowSize: 65535,
+          checksum: 0,
+          urgentPointer: 0,
+        },
+        layer: 'transport' as const,
+        direction: 'response' as const,
+      };
+
+      const [updatedConn, ackPacket] = TcpService.clientFinishHalfClose(connection, serverFin);
+
+      expect(updatedConn.state).toBe(TcpConnectionState.TIME_WAIT);
+      expect(ackPacket.direction).toBe('request');
+      expect(ackPacket.tcpHeader?.acknowledgmentNumber).toBe(401);
+    });
+  });
 });
