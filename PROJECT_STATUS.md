@@ -1,4 +1,4 @@
-﻿# Network Protocol Animation 项目进展
+# Network Protocol Animation 项目进展
 
 > 本文档为 AI 助手提供上下文，用于快速恢复开发工作。
 > 最后更新：2026-10-28
@@ -191,6 +191,14 @@ TCP 报文不再用「客户端盒子 → 通道 → 服务端盒子」的像素
 现在这些数值只用来算分道偏移，不再对应固定像素轨道。
 
 ## 最近修改 (2026-12-13)
+
+### 部署到 GitHub Pages
+
+1. **子路径构建** — `webpack.config.js` 支持 `PUBLIC_PATH` 环境变量（默认 `/`），并用 `DefinePlugin` 注入 `__PUBLIC_PATH__`；`src/index.tsx` 据此设置 `BrowserRouter basename`
+2. **部署工作流** — `.github/workflows/deploy-pages.yml`：推 `main` 时 `npm ci` → 带 `PUBLIC_PATH=/<repo>/` 构建 → 复制 `index.html` 为 `404.html` → `configure-pages` / `upload-pages-artifact` / `deploy-pages`
+3. **深链接回退** — Pages 对未知路径返回 404.html（即 index.html），刷新 `/protocol/dns` 这类子路由也能正常加载
+4. **本地验证** — 用临时静态服务器模拟 `/network-animation/` 子路径：首页与 `/protocol/dns` 深链接都能渲染，无 4xx / JS 报错
+5. **文档** — README 增加「部署」章节，覆盖 Pages / Vercel / Netlify / nginx 四种方式
 
 ### 首页状态与文档清理
 

@@ -1,12 +1,16 @@
 const path = require('path');
+const webpack = require('webpack');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
+
+// 部署到子路径（如 GitHub Pages 的 /network-animation/）时用 PUBLIC_PATH 覆盖
+const publicPath = process.env.PUBLIC_PATH || '/';
 
 module.exports = {
   entry: './src/index.tsx',
   output: {
     path: path.resolve(__dirname, 'dist'),
     filename: '[name].[contenthash].js',
-    publicPath: '/',
+    publicPath,
     clean: true,
   },
   resolve: {
@@ -61,6 +65,9 @@ module.exports = {
   plugins: [
     new HtmlWebpackPlugin({
       template: './public/index.html',
+    }),
+    new webpack.DefinePlugin({
+      __PUBLIC_PATH__: JSON.stringify(publicPath),
     }),
   ],
   devServer: {

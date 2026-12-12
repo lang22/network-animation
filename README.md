@@ -155,6 +155,39 @@ src/
 
 CI（GitHub Actions）在每次推送到 `main` 或提 PR 时依次执行：`lint` → 覆盖率测试 → `build` → 启动 dev server → `verify:ui`，截图作为 artifact 上传。
 
+## 🚀 部署
+
+项目是纯静态 SPA：`npm run build` 输出到 `dist/`，任何静态托管都能部署，关键是 **SPA 回退**（未知路径返回 `index.html`，否则刷新子路由会 404）。
+
+### GitHub Pages（仓库里已配置）
+
+- 工作流：`.github/workflows/deploy-pages.yml`，推送到 `main` 时自动构建并发布；
+- 子路径处理：构建时设置 `PUBLIC_PATH=/<仓库名>/`，webpack 的 `publicPath` 与路由 `basename` 会自动带上；
+- 深链接回退：构建后把 `index.html` 复制成 `404.html`；
+- 首次使用需在仓库 **Settings → Pages → Source** 选择 **GitHub Actions**（工作流里的 `enablement: true` 会尝试自动开启）；
+- 发布地址：`https://lang22.github.io/network-animation/`。
+
+### Vercel / Netlify
+
+根路径部署，不需要设置 `PUBLIC_PATH`：
+
+- Build Command：`npm run build`；Output Directory：`dist`
+- SPA 重写规则：
+  - Netlify：`/* /index.html 200`
+  - Vercel：`{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }`
+
+### 自建 / Docker
+
+把 `dist/` 交给 nginx，并加回退：
+
+```nginx
+location / {
+  try_files $uri $uri/ /index.html;
+}
+```
+
+Docker 示例：`docker run -v $(pwd)/dist:/usr/share/nginx/html:ro -p 8080:80 nginx`（需配合上面的 nginx 配置）。
+
 ## 📝 开发计划
 
 - [x] HTTP / DNS / DHCP / ARP 协议模拟
