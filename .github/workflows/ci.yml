@@ -9,6 +9,7 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,8 +26,43 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Test
-        run: npm test -- --ci --silent
+      - name: Test with coverage
+        run: npm run test:coverage -- --ci
 
       - name: Build
         run: npm run build
+
+      # 可视化验收需要真实浏览器：ubuntu-latest 自带 Google Chrome，
+      # scripts/verify-ui.mjs 会自动找到 /usr/bin/google-chrome
+      - name: Start dev server
+        run: |
+          npm start > /tmp/dev-server.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000/ > /dev/null; then
+              echo "dev server is up"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "dev server failed to start"
+          cat /tmp/dev-server.log
+          exit 1
+
+      - name: UI verification
+        run: npm run verify:ui
+
+      - name: Upload UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: artifacts/ui
+          if-no-files-found: ignore
+
+      - name: Upload dev server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-server-log
+          path: /tmp/dev-server.log
+          if-no-files-found: ignore

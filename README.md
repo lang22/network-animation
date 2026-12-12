@@ -1,4 +1,6 @@
-﻿# Network Protocol Simulator 🌐
+# Network Protocol Simulator 🌐
+
+![CI](https://github.com/lang22/network-animation/actions/workflows/ci.yml/badge.svg)
 
 一个交互式的网络协议动画模拟器，帮助理解 TCP/IP 协议的工作原理。
 
@@ -143,11 +145,25 @@ src/
 - 霓虹青色主色调 (`#00d4ff`)
 - 发光效果和渐变装饰
 
+## ✅ 质量检查
+
+- `npm test` — 158 个单元 / 组件 / 页面测试
+- `npm run test:coverage` — 跑测试并检查覆盖率门槛（`services/protocols`、`store/slices`）
+- `npm run lint` — ESLint
+- `npm run build` — 生产构建
+- `npm run verify:ui` — 真机可视化验收（需要先 `npm start`）
+
+CI（GitHub Actions）在每次推送到 `main` 或提 PR 时依次执行：`lint` → 覆盖率测试 → `build` → 启动 dev server → `verify:ui`，截图作为 artifact 上传。
+
 ## 📝 开发计划
 
-- [ ] HTTP 协议模拟
-- [ ] DNS 协议模拟
-- [ ] DHCP 协议模拟
+- [x] HTTP / DNS / DHCP / ARP 协议模拟
+- [x] 五协议共用一张局域网 + 互联网拓扑
+- [x] TCP 半关闭 / 服务器主动关闭 / 同时关闭
+- [x] HTTP/2 服务器推送（含简化权重）
+- [ ] HTTP/2 依赖树优先级
+- [ ] 快恢复窗口膨胀 / SACK pipe 节奏
+- [ ] 自定义数据载荷、RTT 模拟、多连接
 - [ ] 数据包捕获与回放
 - [ ] 自定义网络拓扑
 

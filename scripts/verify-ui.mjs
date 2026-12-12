@@ -28,6 +28,11 @@ const browsers = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  // GitHub Actions 的 ubuntu-latest 自带 Google Chrome
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium-browser',
+  '/usr/bin/chromium',
 ].filter(Boolean);
 const executablePath = browsers.find(candidate => existsSync(candidate));
 if (!executablePath) {
