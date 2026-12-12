@@ -14,6 +14,7 @@
 - **HTTP 请求/响应** - 主机 A 经网关发请求到公网 Web 服务器，支持 GET/POST、200/404/500，按 HTTP/1.1 原文展示报文
 - **HTTPS / TLS 1.3 握手** - 切到 HTTPS 后先演示 ClientHello → ServerHello + 证书 → Finished 三步握手
 - **HTTP/2 多路复用** - 三个资源并行在三条流上加载，对比 HTTP/1.1 的串行等待
+- **HTTP/2 服务器推送** - 客户端只请求主文档，服务器用 PUSH_PROMISE 主动推送其余资源（带简化权重）
 - **缓存与自定义头** - ETag / Cache-Control、If-None-Match → 304，可自定义响应头
 - **DNS 递归解析** - 主机 A → 本地 DNS → 根 → 顶级域 → 权威服务器，8 步问答，可再演示缓存命中（两跳）
 - **DHCP 租约分配** - Discover / Offer / Request / ACK 四步（DORA）与状态机，支持续租与释放
@@ -157,6 +158,7 @@ MIT License
 ## 🤝 贡献
 
 欢迎提交 Issue 和 Pull Request！
+
 
 
 

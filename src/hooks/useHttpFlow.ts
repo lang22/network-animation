@@ -7,6 +7,7 @@ import {
   HttpPhase,
   HttpStream,
   HttpVersion,
+  StreamStatus,
 } from '@/types/httpTypes';
 import {
   buildRequest,
@@ -23,6 +24,8 @@ const PROCESS_MS = 600;
 const RESPONSE_MS = 1400;
 /** TLS 握手每步稍快一点，三步加起来别太久 */
 const TLS_MS = 1200;
+/** PUSH_PROMISE 帧稍快，避免推送演示拖太久 */
+const PUSH_MS = 900;
 
 export interface HttpSendOptions {
   method?: HttpMethod;
@@ -33,6 +36,8 @@ export interface HttpSendOptions {
   version?: HttpVersion;
   /** 追加/覆盖到响应里的自定义头 */
   responseHeaders?: Array<[string, string]>;
+  /** HTTP/2 服务器推送：客户端只请求主文档，其余资源由服务器推 */
+  push?: boolean;
 }
 
 interface FlightMeta {
@@ -159,6 +164,7 @@ export function useHttpFlow(speed: number = 1) {
       secure = false,
       version = 'http1',
       responseHeaders = [],
+      push = false,
     } = options;
 
     if (sendingRef.current) return;
@@ -174,12 +180,24 @@ export function useHttpFlow(speed: number = 1) {
     setFlights([]);
     setSelectedStreamId(1);
 
-    const resources = resourcesFor(path, method);
+    const pushEnabled = version === 'http2' && push && method === 'GET';
+    const resources = pushEnabled ? [path] : resourcesFor(path, method);
     const streamList: HttpStream[] = resources.map((resourcePath, index) => ({
       id: index + 1,
       path: resourcePath,
       status: 'pending',
+      weight: 256,
     }));
+    // 推送流用偶数编号（HTTP/2 规定客户端发起的流是奇数）
+    const pushedStreams: HttpStream[] = pushEnabled
+      ? ['/style.css', '/app.js'].map((resourcePath, index) => ({
+          id: index * 2 + 2,
+          path: resourcePath,
+          status: 'pending' as StreamStatus,
+          pushed: true,
+          weight: 128,
+        }))
+      : [];
     setStreams(streamList);
 
     // HTTPS：先走一遍 TLS 1.3 握手
@@ -201,19 +219,24 @@ export function useHttpFlow(speed: number = 1) {
 
     setPhase('transfer');
     setStageLabel(
-      version === 'http2'
-        ? `HTTP/2 多路复用：${streamList.length} 个流同时加载`
-        : `HTTP/1.1 串行：${streamList.length} 个资源依次加载`,
+      pushEnabled
+        ? 'HTTP/2 服务器推送：1 个请求 + 2 个推送'
+        : version === 'http2'
+          ? `HTTP/2 多路复用：${streamList.length} 个流同时加载`
+          : `HTTP/1.1 串行：${streamList.length} 个资源依次加载`,
     );
     appendLog(
-      version === 'http2'
-        ? `HTTP/2 多路复用：${streamList.length} 个流同时发出`
-        : `HTTP/1.1 串行：${streamList.length} 个资源依次请求`,
+      pushEnabled
+        ? 'HTTP/2 服务器推送：客户端只请求主文档，另外两个资源由服务器主动推送'
+        : version === 'http2'
+          ? `HTTP/2 多路复用：${streamList.length} 个流同时发出`
+          : `HTTP/1.1 串行：${streamList.length} 个资源依次请求`,
     );
 
     let completed = 0;
+    const totalStreams = streamList.length + pushedStreams.length;
 
-    const runStream = async (stream: HttpStream) => {
+    const runRequest = async (stream: HttpStream) => {
       const request = buildRequest(method, stream.path, body);
       setRequests(prev => ({ ...prev, [stream.id]: request }));
       setStreams(prev => prev.map(item => (item.id === stream.id ? { ...item, status: 'requesting' } : item)));
@@ -233,14 +256,22 @@ export function useHttpFlow(speed: number = 1) {
       if (token !== tokenRef.current) return;
 
       setStreams(prev => prev.map(item => (item.id === stream.id ? { ...item, status: 'processing' } : item)));
-      if (!await wait(PROCESS_MS / speedRef.current, token) || token !== tokenRef.current) return;
+      await wait(PROCESS_MS / speedRef.current, token);
+    };
+
+    const runResponse = async (stream: HttpStream) => {
+      // 推送流没有请求阶段，服务器准备一小会儿再回响应
+      if (stream.pushed) {
+        setStreams(prev => prev.map(item => (item.id === stream.id ? { ...item, status: 'processing' } : item)));
+        if (!await wait((PROCESS_MS / 2) / speedRef.current, token) || token !== tokenRef.current) return;
+      }
 
       const response = buildResponse(status, undefined, responseHeaders);
       setResponses(prev => ({ ...prev, [stream.id]: response }));
       setStreams(prev => prev.map(item => (item.id === stream.id
         ? { ...item, status: 'responding', responseStatus: status }
         : item)));
-      appendLog(`流 ${stream.id}：响应 ${response.startLine}`);
+      appendLog(`流 ${stream.id}：${stream.pushed ? '（推送）' : ''}响应 ${response.startLine}`);
 
       await fly({
         id: `res-${stream.id}-${Date.now()}`,
@@ -253,10 +284,40 @@ export function useHttpFlow(speed: number = 1) {
 
       setStreams(prev => prev.map(item => (item.id === stream.id ? { ...item, status: 'done' } : item)));
       completed += 1;
-      setStageLabel(`${version === 'http2' ? 'HTTP/2 多路复用' : 'HTTP/1.1 串行'}：${completed}/${streamList.length} 完成`);
+      setStageLabel(`${pushEnabled ? 'HTTP/2 服务器推送' : version === 'http2' ? 'HTTP/2 多路复用' : 'HTTP/1.1 串行'}：${completed}/${totalStreams} 完成`);
     };
 
-    if (version === 'http2') {
+    const runStream = async (stream: HttpStream) => {
+      await runRequest(stream);
+      if (token !== tokenRef.current) return;
+      await runResponse(stream);
+    };
+
+    if (pushEnabled) {
+      // 客户端只发主文档请求，等它到达后服务器再推 PUSH_PROMISE
+      await runStream(streamList[0]);
+      if (token !== tokenRef.current) return;
+
+      setStreams(prev => [
+        ...prev,
+        ...pushedStreams.map(stream => ({ ...stream, status: 'pending' as StreamStatus })),
+      ]);
+
+      for (const pushed of pushedStreams) {
+        setStageLabel(`HTTP/2 服务器推送：PUSH_PROMISE ${pushed.path}`);
+        appendLog(`流 ${pushed.id}：服务器发送 PUSH_PROMISE ${pushed.path}（客户端没有请求）`);
+        await fly({
+          id: `push-${pushed.id}-${Date.now()}`,
+          kind: 'push',
+          label: `PUSH_PROMISE ${pushed.path}`,
+          streamId: pushed.id,
+          direction: 'to-client',
+        }, PUSH_MS / speedRef.current);
+        if (token !== tokenRef.current) return;
+      }
+
+      await Promise.all(pushedStreams.map(runResponse));
+    } else if (version === 'http2') {
       await Promise.all(streamList.map(runStream));
     } else {
       for (const stream of streamList) {
@@ -269,7 +330,7 @@ export function useHttpFlow(speed: number = 1) {
 
     setPhase('done');
     setStageLabel('✅ 完成');
-    appendLog('全部资源加载完成');
+    appendLog(pushEnabled ? '全部资源加载完成（含 2 个服务器推送）' : '全部资源加载完成');
     setIsSending(false);
     sendingRef.current = false;
   }, [appendLog, fly, wait]);

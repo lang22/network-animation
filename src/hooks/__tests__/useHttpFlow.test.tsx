@@ -61,6 +61,25 @@ describe('useHttpFlow', () => {
     expect(result.current.streams.every(stream => stream.status === 'done')).toBe(true);
   });
 
+  it('HTTP/2 服务器推送：客户端只发一个请求，服务器推两条流', async () => {
+    const { result } = renderHook(() => useHttpFlow(10));
+
+    act(() => {
+      void result.current.send({ path: '/index.html', version: 'http2', push: true });
+    });
+    await runUntilDone(result);
+
+    // 只有流 1 有请求报文，推送的偶数流没有
+    expect(Object.keys(result.current.requests)).toEqual(['1']);
+    expect(result.current.streams.map(stream => stream.id)).toEqual([1, 2, 4]);
+    expect(result.current.streams.filter(stream => stream.pushed)).toHaveLength(2);
+    expect(result.current.streams[1].weight).toBe(128);
+    expect(Object.keys(result.current.responses)).toHaveLength(3);
+    expect(result.current.log.some(entry => entry.text.includes('PUSH_PROMISE'))).toBe(true);
+    expect(result.current.log.some(entry => entry.text.includes('（推送）'))).toBe(true);
+    expect(result.current.phase).toBe('done');
+  });
+
   it('HTTPS 先完成 TLS 握手再传输', async () => {
     const { result } = renderHook(() => useHttpFlow(10));
 

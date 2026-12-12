@@ -49,13 +49,15 @@
 
 1. **请求/响应动画** — 请求包从局域网里的主机 A 出发，经网关路由到公网 Web 服务器，服务器处理片刻后响应包原路飞回
 2. **HTTP/1.1 vs HTTP/2** — 同一个页面加载三个资源（路径 + `/style.css` + `/app.js`）：HTTP/1.1 串行、HTTP/2 三流并发，每条流独立轨道和流 id
-3. **HTTPS / TLS 1.3 握手** — 切到 HTTPS 后先走 ClientHello → ServerHello + 证书 → Finished 三步，通道标签变「TLS 1.3 已加密」
-4. **缓存与条件请求** — 响应带 `ETag` / `Cache-Control`；完成后可发「再次请求」，带 `If-None-Match` 拿到 `304 Not Modified`（无正文）
-5. **自定义响应头** — 左栏可填多行 `Name: Value`，同名覆盖、新头追加
-6. **原始报文展示** — 右侧按 HTTP/1.1 原文展示起始行、头部、正文；流列表可切换查看任意流的报文
-7. **GET / POST 切换** — POST 可编辑请求体，`Content-Type` 与 `Content-Length`（按 UTF-8 字节数）自动补全
-8. **响应状态码** — 200 / 404 / 500 可切换，报文正文随状态码变化
-9. **事件日志 + 速度** — 0.5x / 1x / 2x，日志记录握手、请求发出、服务器处理、响应返回
+3. **HTTP/2 服务器推送** — 开启后客户端只请求主文档，服务器用 `PUSH_PROMISE` 主动推送 `/style.css` 与 `/app.js`（偶数流 2/4），客户端不需要再发请求
+4. **流优先级（简化）** — 每条流带权重（主文档 `w256`、推送资源 `w128`），显示在流列表里；完整的依赖树与调度算法未实现
+5. **HTTPS / TLS 1.3 握手** — 切到 HTTPS 后先走 ClientHello → ServerHello + 证书 → Finished 三步，通道标签变「TLS 1.3 已加密」
+6. **缓存与条件请求** — 响应带 `ETag` / `Cache-Control`；完成后可发「再次请求」，带 `If-None-Match` 拿到 `304 Not Modified`（无正文）
+7. **自定义响应头** — 左栏可填多行 `Name: Value`，同名覆盖、新头追加
+8. **原始报文展示** — 右侧按 HTTP/1.1 原文展示起始行、头部、正文；流列表可切换查看任意流的报文
+9. **GET / POST 切换** — POST 可编辑请求体，`Content-Type` 与 `Content-Length`（按 UTF-8 字节数）自动补全
+10. **响应状态码** — 200 / 404 / 500 可切换，报文正文随状态码变化
+11. **事件日志 + 速度** — 0.5x / 1x / 2x，日志记录握手、请求发出、服务器处理、响应返回
 
 ### 统一网络拓扑（DNS / DHCP / ARP / HTTP / TCP 共用）
 
@@ -202,6 +204,14 @@ TCP 报文不再用「客户端盒子 → 通道 → 服务端盒子」的像素
 2. **hook** — `useTcpAnimation` 新增 `performServerClose()`：服务器 FIN → 客户端 ACK（CLOSE_WAIT）→ 客户端 FIN（LAST_ACK）→ 服务器 ACK（TIME_WAIT）→ 双方 CLOSED
 3. **页面** — 左栏新增「服务器关闭」按钮（与「关闭连接」并列，仅 ESTABLISHED 可用）
 4. **测试** — `serverSendFinalAck` 单测 + TCP 页面组件测试
+
+### HTTP/2 服务器推送与流优先级
+
+1. **推送流程** — 开启「服务器推送」后客户端只请求主文档；主文档响应后，服务器连发两个 `PUSH_PROMISE`（奇数流 1 是客户端发起，偶数流 2/4 是服务器推送）
+2. **无请求的流** — 推送流在右侧流列表里带「推送」标记；选中后请求区显示「服务器推送：客户端没有发送请求」，响应区照常展示 200 报文
+3. **优先级（简化）** — 流列表显示权重：主文档 `w256`、推送资源 `w128`；没有实现依赖树和按权重调度
+4. **hook** — `send({ push: true })` 走独立分支：`runRequest` / `runResponse` 拆分，推送流跳过请求阶段
+5. **测试** — hook 1 个（只发 1 个请求、3 条流、2 个推送、日志含 PUSH_PROMISE）、页面 1 个（开启后出现推送流与 PUSH_PROMISE），共 158 个
 
 ### TCP 同时关闭
 
@@ -520,7 +530,7 @@ TCP 模块告一段落，HTTP 后续开发切到 `feature/http-protocol` 分支�
 
 ### 中优先级
 
-1. **HTTP/2 服务器推送与流优先级** — 多路复用已经做完；下一步可以做 push promise（服务器主动推资源）和依赖树优先级
+1. **HTTP/2 依赖树优先级** — 推送与简化权重已完成；还可做依赖树（stream dependency）与按权重调度
 2. **TCP 关闭场景** — 客户端关闭 / 服务器关闭 / 半关闭 / 同时关闭都已实现
 3. **更细的单步** — 拥塞控制页已有单步；TCP 握手页还可以做成逐步执行
 
@@ -579,11 +589,12 @@ TCP 模块告一段落，HTTP 后续开发切到 `feature/http-protocol` 分支�
 npm install          # 安装依赖
 npm run dev          # 开发服务器 http://localhost:3000
 npm run build        # 生产构建
-npm test             # 运行测试 (156 tests)
+npm test             # 运行测试 (158 tests)
 npm run lint         # ESLint 检查
 npm run test:coverage # 覆盖率（逻辑层门槛）
 npm run verify:ui    # 需要先 npm start：截图验收布局与快重传
 ```
+
 
 
 

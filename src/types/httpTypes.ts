@@ -23,12 +23,16 @@ export interface HttpStream {
   path: string;
   status: StreamStatus;
   responseStatus?: number;
+  /** 服务器推送出来的流（客户端没有发请求） */
+  pushed?: boolean;
+  /** 简化后的优先级权重（1-256） */
+  weight?: number;
 }
 
 /** 画布上正在飞的数据包 */
 export interface HttpFlight {
   id: string;
-  kind: 'tls' | 'request' | 'response';
+  kind: 'tls' | 'request' | 'response' | 'push';
   label: string;
   streamId?: number;
   direction: 'to-server' | 'to-client';

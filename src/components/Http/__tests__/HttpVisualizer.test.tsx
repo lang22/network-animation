@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import HttpVisualizer from '@/components/Http/HttpVisualizer';
@@ -77,6 +77,24 @@ describe('HttpVisualizer', () => {
     expect(screen.getByText(/3 · \/app\.js/)).toBeInTheDocument();
   });
 
+  it('HTTP/2 开启服务器推送后只请求一个文档并推送两条流', async () => {
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: '2x' }));
+    fireEvent.click(screen.getByRole('button', { name: 'HTTP/2' }));
+    fireEvent.click(screen.getByRole('button', { name: '开启' }));
+    fireEvent.click(screen.getByText('📨 发送请求'));
+
+    for (let i = 0; i < 120; i += 1) {
+      await act(async () => { jest.advanceTimersByTime(50); });
+      if (screen.queryAllByText(/2 · \/style\.css · 推送/).length > 0) break;
+    }
+
+    expect(screen.getAllByText(/PUSH_PROMISE/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/2 · \/style\.css · 推送/)).toBeInTheDocument();
+    expect(screen.getByText(/4 · \/app\.js · 推送/)).toBeInTheDocument();
+  });
+
   it('选择 404 后响应报文显示 Not Found', async () => {
     renderPage();
 
@@ -132,3 +150,6 @@ describe('HttpVisualizer', () => {
     expect(screen.getByText(/304 无正文/)).toBeInTheDocument();
   });
 });
+
+
+

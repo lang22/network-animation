@@ -109,7 +109,7 @@ const PhaseBadge = styled.div<{ $phase: HttpPhase }>`
     $phase === 'done' ? darkTheme.colors.success : darkTheme.colors.primary};
   border: 1px solid currentColor;
 `;
-const Packet = styled.div<{ $kind: 'request' | 'response' | 'tls' }>`
+const Packet = styled.div<{ $kind: 'request' | 'response' | 'tls' | 'push' }>`
   position: absolute; transform: translate(-50%, -50%);
   padding: 7px 12px; border-radius: 16px; white-space: nowrap;
   /* HTTP 的路径只有网关一个交点，报文放在设备上层，穿网关时也能看见 */
@@ -119,7 +119,9 @@ const Packet = styled.div<{ $kind: 'request' | 'response' | 'tls' }>`
     ? 'linear-gradient(135deg, #38bdf8, #0284c7)'
     : $kind === 'tls'
       ? 'linear-gradient(135deg, #34d399, #059669)'
-      : 'linear-gradient(135deg, #a78bfa, #7c3aed)'};
+      : $kind === 'push'
+        ? 'linear-gradient(135deg, #f472b6, #db2777)'
+        : 'linear-gradient(135deg, #a78bfa, #7c3aed)'};
   color: #fff; box-shadow: 0 0 14px rgba(56,189,248,0.35);
 `;
 
@@ -193,14 +195,16 @@ const HttpVisualizer: React.FC = () => {
   const [status, setStatus] = useState(200);
   const [secure, setSecure] = useState(false);
   const [version, setVersion] = useState<HttpVersion>('http1');
+  const [push, setPush] = useState(false);
   const [customHeaders, setCustomHeaders] = useState('X-Cache: HIT');
   const flow = useHttpFlow(speed);
 
   const selected = flow.streams.find(stream => stream.id === flow.selectedStreamId);
   const requestText = useMemo(() => {
     const request = flow.requests[flow.selectedStreamId];
-    return request ? formatMessage(request) : '（尚未发送）';
-  }, [flow.requests, flow.selectedStreamId]);
+    if (request) return formatMessage(request);
+    return selected?.pushed ? '（服务器推送：客户端没有发送请求）' : '（尚未发送）';
+  }, [flow.requests, flow.selectedStreamId, selected]);
   const responseText = useMemo(() => {
     const response = flow.responses[flow.selectedStreamId];
     return response ? formatMessage(response) : '（等待响应）';
@@ -208,7 +212,9 @@ const HttpVisualizer: React.FC = () => {
 
   const channelLabel = secure
     ? (flow.phase === 'tls' ? '正在建立 TLS 连接…' : 'TLS 1.3 已加密 · keep-alive')
-    : (version === 'http2' ? 'HTTP/2 · 单连接多流' : 'HTTP/1.1 · keep-alive');
+    : (version === 'http2'
+      ? (push ? 'HTTP/2 · 服务器推送' : 'HTTP/2 · 单连接多流')
+      : 'HTTP/1.1 · keep-alive');
 
   const selectedResponse = flow.responses[flow.selectedStreamId];
   const canConditional = flow.phase === 'done'
@@ -233,6 +239,7 @@ const HttpVisualizer: React.FC = () => {
                 secure,
                 version,
                 responseHeaders: parseHeaders(customHeaders),
+                push,
               })}
             >
               📨 发送请求
@@ -273,6 +280,23 @@ const HttpVisualizer: React.FC = () => {
                   $a={version === item.value}
                   disabled={flow.isSending}
                   onClick={() => setVersion(item.value)}
+                >
+                  {item.label}
+                </ChoiceBtn>
+              ))}
+            </Row>
+
+            <FieldLabel>服务器推送（HTTP/2）</FieldLabel>
+            <Row>
+              {[
+                { label: '关闭', value: false },
+                { label: '开启', value: true },
+              ].map(item => (
+                <ChoiceBtn
+                  key={item.label}
+                  $a={push === item.value}
+                  disabled={flow.isSending || version !== 'http2'}
+                  onClick={() => setPush(item.value)}
                 >
                   {item.label}
                 </ChoiceBtn>
@@ -388,7 +412,9 @@ const HttpVisualizer: React.FC = () => {
                     onClick={() => flow.selectStream(stream.id)}
                   >
                     {statusIcon(stream.status)} {stream.id} · {stream.path}
+                    {stream.pushed ? ' · 推送' : ''}
                     {stream.responseStatus ? ` · ${stream.responseStatus}` : ''}
+                    {stream.weight ? ` · w${stream.weight}` : ''}
                   </StreamChip>
                 ))}
             </StreamRow>
