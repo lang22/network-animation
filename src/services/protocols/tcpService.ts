@@ -647,4 +647,108 @@ export class TcpService {
 
     return [updatedConn, ackPacket];
   }
+
+  // ========== 同时关闭：双方几乎同时发送 FIN ==========
+
+  // 服务器在自己的方向发送 FIN（与客户端 FIN 交错）
+  static serverSendFin(connection: TcpConnection): [TcpConnection, NetworkPacket] {
+    const finPacket: NetworkPacket = {
+      id: `pkt_${Date.now()}_server_sim_fin`,
+      source: `${connection.destinationIp}:${connection.destinationPort}`,
+      destination: `${connection.sourceIp}:${connection.sourcePort}`,
+      payload: 'FIN',
+      timestamp: Date.now(),
+      tcpHeader: {
+        sourcePort: connection.destinationPort,
+        destinationPort: connection.sourcePort,
+        sequenceNumber: connection.remoteSeqNum,
+        acknowledgmentNumber: connection.localAckNum,
+        headerLength: 5,
+        flags: TcpFlags.FIN | TcpFlags.ACK,
+        windowSize: connection.windowSize,
+        checksum: 0,
+        urgentPointer: 0,
+      },
+      layer: 'transport',
+      direction: 'response',
+    };
+
+    const updatedConn: TcpConnection = {
+      ...connection,
+      state: TcpConnectionState.FIN_WAIT_1,
+      remoteSeqNum: connection.remoteSeqNum + 1,
+    };
+
+    return [updatedConn, finPacket];
+  }
+
+  // 客户端在 CLOSING 状态确认服务器的 FIN
+  static clientAckServerFin(
+    connection: TcpConnection,
+    serverFin: NetworkPacket
+  ): [TcpConnection, NetworkPacket] {
+    const ackPacket: NetworkPacket = {
+      id: `pkt_${Date.now()}_client_closing_ack`,
+      source: `${connection.sourceIp}:${connection.sourcePort}`,
+      destination: `${connection.destinationIp}:${connection.destinationPort}`,
+      payload: 'ACK',
+      timestamp: Date.now(),
+      tcpHeader: {
+        sourcePort: connection.sourcePort,
+        destinationPort: connection.destinationPort,
+        sequenceNumber: connection.localSeqNum,
+        acknowledgmentNumber: serverFin.tcpHeader!.sequenceNumber + 1,
+        headerLength: 5,
+        flags: TcpFlags.ACK,
+        windowSize: connection.windowSize,
+        checksum: 0,
+        urgentPointer: 0,
+      },
+      layer: 'transport',
+      direction: 'request',
+    };
+
+    const updatedConn: TcpConnection = {
+      ...connection,
+      state: TcpConnectionState.CLOSING,
+      localAckNum: serverFin.tcpHeader!.sequenceNumber + 1,
+    };
+
+    return [updatedConn, ackPacket];
+  }
+
+  // 服务器在 CLOSING 状态确认客户端的 FIN
+  static serverAckClientFin(
+    connection: TcpConnection,
+    clientFin: NetworkPacket
+  ): [TcpConnection, NetworkPacket] {
+    const ackPacket: NetworkPacket = {
+      id: `pkt_${Date.now()}_server_closing_ack`,
+      source: `${connection.destinationIp}:${connection.destinationPort}`,
+      destination: `${connection.sourceIp}:${connection.sourcePort}`,
+      payload: 'ACK',
+      timestamp: Date.now(),
+      tcpHeader: {
+        sourcePort: connection.destinationPort,
+        destinationPort: connection.sourcePort,
+        sequenceNumber: connection.remoteSeqNum,
+        acknowledgmentNumber: clientFin.tcpHeader!.sequenceNumber + 1,
+        headerLength: 5,
+        flags: TcpFlags.ACK,
+        windowSize: connection.windowSize,
+        checksum: 0,
+        urgentPointer: 0,
+      },
+      layer: 'transport',
+      direction: 'response',
+    };
+
+    const updatedConn: TcpConnection = {
+      ...connection,
+      state: TcpConnectionState.CLOSING,
+      remoteAckNum: clientFin.tcpHeader!.sequenceNumber + 1,
+    };
+
+    return [updatedConn, ackPacket];
+  }
 }

@@ -857,6 +857,124 @@ export const useTcpAnimation = (speed: number = 1) => {
         }
     }, [dispatch, animatePacketMove]);
 
+    // 同时关闭：双方几乎同时发送 FIN，各自进入 CLOSING，最后双方 TIME_WAIT
+    const performSimultaneousClose = useCallback(async () => {
+        const conn = connectionRef.current;
+        if (!conn || !isMountedRef.current) return;
+        if (conn.state !== TcpConnectionState.ESTABLISHED) return;
+
+        dispatch(play());
+        dispatch(setCurrentPhase('close'));
+        dispatch(setAnimationStatus('开始同时关闭演示...'));
+
+        dispatch(setClientState(TcpConnectionState.ESTABLISHED));
+        dispatch(setServerState(TcpConnectionState.ESTABLISHED));
+
+        try {
+            let currentConnection = conn;
+
+            // 步骤 1 — 双方同时发送 FIN
+            dispatch(setAnimationStatus('步骤 1/4: 客户端与服务器同时发送 FIN'));
+            dispatch(setClientState(TcpConnectionState.FIN_WAIT_1));
+
+            const [connAfterClientFin, clientFinPacket] = TcpService.initiateClose(currentConnection);
+            currentConnection = connAfterClientFin;
+            dispatch(setConnection(currentConnection));
+            dispatch(addPacketToHistory({
+                id: `sim_fin1_${Date.now()}`,
+                packet: clientFinPacket,
+                timestamp: Date.now(),
+                phase: 'close'
+            }));
+
+            await animatePacketMove(true, NETWORK_POSITIONS.TRACKS.FIN1, 'FIN', clientFinPacket, 'sim_fin1');
+            if (!isMountedRef.current) return;
+
+            dispatch(setServerState(TcpConnectionState.FIN_WAIT_1));
+            const [connAfterServerFin, serverFinPacket] = TcpService.serverSendFin(currentConnection);
+            currentConnection = connAfterServerFin;
+            dispatch(setConnection(currentConnection));
+            dispatch(addPacketToHistory({
+                id: `sim_fin2_${Date.now()}`,
+                packet: serverFinPacket,
+                timestamp: Date.now(),
+                phase: 'close'
+            }));
+
+            await animatePacketMove(false, NETWORK_POSITIONS.TRACKS.FIN2, 'FIN', serverFinPacket, 'sim_fin2');
+            if (!isMountedRef.current) return;
+
+            // 步骤 2 — 客户端确认服务器 FIN，双方进入 CLOSING
+            dispatch(setAnimationStatus('步骤 2/4: 客户端确认服务器 FIN（进入 CLOSING）'));
+            dispatch(setClientState(TcpConnectionState.CLOSING));
+
+            const [connAfterClientAck, clientAckPacket] = TcpService.clientAckServerFin(
+                currentConnection,
+                serverFinPacket
+            );
+            currentConnection = connAfterClientAck;
+            dispatch(setConnection(currentConnection));
+            dispatch(addPacketToHistory({
+                id: `sim_ack1_${Date.now()}`,
+                packet: clientAckPacket,
+                timestamp: Date.now(),
+                phase: 'close'
+            }));
+
+            await animatePacketMove(true, NETWORK_POSITIONS.TRACKS.FIN2_ACK, 'ACK', clientAckPacket, 'sim_ack1');
+            if (!isMountedRef.current) return;
+
+            // 步骤 3 — 服务器确认客户端 FIN，双方都在 CLOSING
+            dispatch(setAnimationStatus('步骤 3/4: 服务器确认客户端 FIN（进入 CLOSING）'));
+            dispatch(setServerState(TcpConnectionState.CLOSING));
+
+            const [connAfterServerAck, serverAckPacket] = TcpService.serverAckClientFin(
+                currentConnection,
+                clientFinPacket
+            );
+            currentConnection = connAfterServerAck;
+            dispatch(setConnection(currentConnection));
+            dispatch(addPacketToHistory({
+                id: `sim_ack2_${Date.now()}`,
+                packet: serverAckPacket,
+                timestamp: Date.now(),
+                phase: 'close'
+            }));
+
+            await animatePacketMove(false, NETWORK_POSITIONS.TRACKS.FIN1_ACK, 'ACK', serverAckPacket, 'sim_ack2');
+            if (!isMountedRef.current) return;
+
+            // 步骤 4 — 双方都收到 ACK 后进入 TIME_WAIT
+            dispatch(setAnimationStatus('步骤 4/4: 双方进入 TIME_WAIT'));
+            dispatch(setClientState(TcpConnectionState.TIME_WAIT));
+            dispatch(setServerState(TcpConnectionState.TIME_WAIT));
+
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            dispatch(setClientState(TcpConnectionState.CLOSED));
+            dispatch(setServerState(TcpConnectionState.CLOSED));
+
+            dispatch(setConnection(null));
+            dispatch(setAnimationStatus('✅ 同时关闭完成：双方都经历 CLOSING 与 TIME_WAIT'));
+            dispatch(setActiveLayers([]));
+
+            timeoutRef.current = setTimeout(() => {
+                if (isMountedRef.current) {
+                    dispatch(setAnimationStatus(''));
+                    dispatch(pause());
+                }
+            }, ANIMATION_DURATION.CLEANUP_DELAY);
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : '未知错误';
+            dispatch(setError({
+                hasError: true,
+                message: '同时关闭演示失败',
+                details: errorMessage,
+                phase: 'close'
+            }));
+            dispatch(setAnimationStatus('❌ 同时关闭演示失败'));
+        }
+    }, [dispatch, animatePacketMove]);
+
     // 重置连接
     const resetConnection = useCallback(() => {
         cleanupAnimation();
@@ -939,6 +1057,7 @@ export const useTcpAnimation = (speed: number = 1) => {
         performClose,
         performServerClose,
         performHalfClose,
+        performSimultaneousClose,
         performFullFlow,
         resetConnection,
         clearErrorState,

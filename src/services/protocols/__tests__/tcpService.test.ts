@@ -399,4 +399,63 @@ describe('TcpService', () => {
       expect(ackPacket.tcpHeader?.acknowledgmentNumber).toBe(401);
     });
   });
+
+  describe('同时关闭', () => {
+    const established = () => ({
+      ...TcpService.createConnection('192.168.1.10', '192.168.1.20', 54321, 80),
+      state: TcpConnectionState.ESTABLISHED,
+      localSeqNum: 300,
+      remoteSeqNum: 400,
+    });
+
+    it('serverSendFin 从服务器发 FIN 并进入 FIN_WAIT_1', () => {
+      const [updatedConn, finPacket] = TcpService.serverSendFin(established());
+
+      expect(finPacket.direction).toBe('response');
+      expect(finPacket.tcpHeader?.flags).toBe(TcpFlags.FIN | TcpFlags.ACK);
+      expect(finPacket.tcpHeader?.sequenceNumber).toBe(400);
+      expect(updatedConn.state).toBe(TcpConnectionState.FIN_WAIT_1);
+      expect(updatedConn.remoteSeqNum).toBe(401);
+    });
+
+    it('clientAckServerFin 让客户端进入 CLOSING', () => {
+      const [afterServerFin] = TcpService.serverSendFin(established());
+      const serverFin = {
+        id: 'pkt_server_sim_fin',
+        source: '192.168.1.20:80',
+        destination: '192.168.1.10:54321',
+        payload: 'FIN',
+        timestamp: Date.now(),
+        tcpHeader: {
+          sourcePort: 80,
+          destinationPort: 54321,
+          sequenceNumber: 400,
+          acknowledgmentNumber: 300,
+          headerLength: 5,
+          flags: TcpFlags.FIN | TcpFlags.ACK,
+          windowSize: 65535,
+          checksum: 0,
+          urgentPointer: 0,
+        },
+        layer: 'transport' as const,
+        direction: 'response' as const,
+      };
+
+      const [updatedConn, ackPacket] = TcpService.clientAckServerFin(afterServerFin, serverFin);
+
+      expect(updatedConn.state).toBe(TcpConnectionState.CLOSING);
+      expect(ackPacket.direction).toBe('request');
+      expect(ackPacket.tcpHeader?.acknowledgmentNumber).toBe(401);
+    });
+
+    it('serverAckClientFin 让服务器进入 CLOSING', () => {
+      const [afterClientFin, clientFin] = TcpService.initiateClose(established());
+      const [updatedConn, ackPacket] = TcpService.serverAckClientFin(afterClientFin, clientFin);
+
+      expect(updatedConn.state).toBe(TcpConnectionState.CLOSING);
+      expect(ackPacket.direction).toBe('response');
+      expect(ackPacket.source).toBe('192.168.1.20:80');
+      expect(ackPacket.tcpHeader?.acknowledgmentNumber).toBe(301);
+    });
+  });
 });

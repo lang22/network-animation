@@ -51,7 +51,7 @@ const handshake = async () => {
 };
 
 describe('TcpProtocolVisualizer', () => {
-  it('渲染控制面板与六个操作按钮', () => {
+  it('渲染控制面板与八个操作按钮', () => {
     renderPage();
 
     expect(screen.getByText('TCP 协议模拟器')).toBeInTheDocument();
@@ -61,6 +61,7 @@ describe('TcpProtocolVisualizer', () => {
     expect(screen.getByRole('button', { name: '关闭连接' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '服务器关闭' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '半关闭' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '同时关闭' })).toBeInTheDocument();
   });
 
   it('握手完成后双方进入 ESTABLISHED', async () => {
@@ -77,6 +78,7 @@ describe('TcpProtocolVisualizer', () => {
     expect(screen.getByRole('button', { name: '关闭连接' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '服务器关闭' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '半关闭' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '同时关闭' })).toBeDisabled();
   });
 
   it('服务器主动关闭会走完四次挥手并断开连接', async () => {
@@ -106,7 +108,22 @@ describe('TcpProtocolVisualizer', () => {
     expect(screen.getAllByText(/半关闭演示完成/).length).toBeGreaterThan(0);
     expect(screen.getByText('未连接')).toBeInTheDocument();
   });
+
+  it('同时关闭演示会走完并断开连接', async () => {
+    renderPage();
+    await handshake();
+
+    const simultaneous = screen.getByRole('button', { name: '同时关闭' });
+    expect(simultaneous).not.toBeDisabled();
+    fireEvent.click(simultaneous);
+
+    await runUntil(() => screen.queryAllByText(/同时关闭完成/).length > 0);
+
+    expect(screen.getAllByText(/同时关闭完成/).length).toBeGreaterThan(0);
+    expect(screen.getByText('未连接')).toBeInTheDocument();
+  });
 });
+
 
 
 
