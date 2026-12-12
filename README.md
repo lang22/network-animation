@@ -159,13 +159,13 @@ CI（GitHub Actions）在每次推送到 `main` 或提 PR 时依次执行：`lin
 
 项目是纯静态 SPA：`npm run build` 输出到 `dist/`，任何静态托管都能部署，关键是 **SPA 回退**（未知路径返回 `index.html`，否则刷新子路由会 404）。
 
-### GitHub Pages（仓库里已配置）
+### GitHub Pages（已上线）
 
+- 在线地址：**https://lang22.github.io/network-animation/**
 - 工作流：`.github/workflows/deploy-pages.yml`，推送到 `main` 时自动构建并发布；
 - 子路径处理：构建时设置 `PUBLIC_PATH=/<仓库名>/`，webpack 的 `publicPath` 与路由 `basename` 会自动带上；
-- 深链接回退：构建后把 `index.html` 复制成 `404.html`；
-- 首次使用需在仓库 **Settings → Pages → Source** 选择 **GitHub Actions**（工作流里的 `enablement: true` 会尝试自动开启）；
-- 发布地址：`https://lang22.github.io/network-animation/`。
+- 深链接回退：构建后把 `index.html` 复制成 `404.html`（Pages 对未知路径返回 404 状态 + 这份 HTML，浏览器里 SPA 照常启动）；
+- 首次使用需在仓库 **Settings → Pages → Source** 选择 **GitHub Actions**（工作流里的 `enablement: true` 会尝试自动开启）。
 
 ### Vercel / Netlify
 
