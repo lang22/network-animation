@@ -2,88 +2,28 @@ import React, { useMemo, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { darkTheme } from '@/styles/theme';
 import { useHttpFlow } from '@/hooks/useHttpFlow';
+import { Icon } from '@/components/Layout/Icon';
+import { Stage } from '@/components/Flow/Stage';
 import Header from '@/components/Layout/Header';
 import FlowCanvas from '@/components/Flow/FlowCanvas';
 import { TOPOLOGY_LINKS, TOPOLOGY_NODES, TOPOLOGY_ZONES } from '@/services/protocols/topology';
 import { buildLinkPath, pointAtProgress, toPoints } from '@/utils/linkPath';
-import { formatMessage, reasonPhrase, DEFAULT_PATH } from '@/services/protocols/httpService';
+import { formatMessage, DEFAULT_PATH } from '@/services/protocols/httpService';
 import { HttpFlight, HttpMethod, HttpPhase, HttpVersion, StreamStatus } from '@/types/httpTypes';
 
-// ==================== 布局 ====================
-const Page = styled.div`
-  width: 100vw; height: 100vh;
-  display: grid; grid-template-rows: 48px 1fr;
-  background: ${darkTheme.colors.background}; overflow: hidden;
-`;
-const Main = styled.div`
-  display: grid; grid-template-columns: 220px 1fr 340px;
-  gap: 16px; padding: 16px; height: 100%; box-sizing: border-box;
-  min-height: 0; overflow: hidden;
-`;
-const Panel = styled.div`
-  background: ${darkTheme.colors.surface}; border-radius: 12px;
-  border: 1px solid ${darkTheme.colors.border};
-  display: flex; flex-direction: column; overflow: hidden; min-height: 0;
-`;
-const PanelH = styled.div`
-  padding: 14px 16px; border-bottom: 1px solid ${darkTheme.colors.border};
-  font-size: 13px; font-weight: 600; color: ${darkTheme.colors.text};
-  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
-`;
-const PanelC = styled.div`
-  padding: 14px; display: flex; flex-direction: column; gap: 10px;
-  overflow-y: auto; flex: 1; min-height: 0;
-`;
+import { Page, Main, Panel, PanelH, PanelC, Btn, FieldLabel, Input, Row, ChoiceBtn,
+  StatusBox, SectionTitle, LogLine } from '@/components/Flow/flowStyles';
 
-// ==================== 控件 ====================
-const Btn = styled.button<{ $v?: 'primary' | 'accent' }>`
-  width: 100%; padding: 11px 14px; border-radius: 8px;
-  font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none;
-  ${({ $v }) => $v === 'accent' ? `
-    background: linear-gradient(90deg, ${darkTheme.colors.primary}, ${darkTheme.colors.secondaryLight});
-    color: #fff; box-shadow: 0 0 12px ${darkTheme.colors.glow};
-  ` : `
-    background: ${darkTheme.colors.surfaceLight}; color: ${darkTheme.colors.text};
-    border: 1px solid ${darkTheme.colors.border};
-  `}
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
-  &:hover:not(:disabled) { opacity: 0.85; }
-`;
-const FieldLabel = styled.div` font-size: 10px; color: ${darkTheme.colors.textMuted}; `;
-const Input = styled.input`
-  width: 100%; box-sizing: border-box; padding: 8px 10px;
-  border-radius: 6px; border: 1px solid ${darkTheme.colors.border};
-  background: rgba(0,0,0,0.25); color: ${darkTheme.colors.text};
-  font-size: 11px; font-family: 'JetBrains Mono', monospace;
-`;
 const TextArea = styled.textarea`
   width: 100%; box-sizing: border-box; padding: 8px 10px; min-height: 54px; resize: vertical;
   border-radius: 6px; border: 1px solid ${darkTheme.colors.border};
   background: rgba(0,0,0,0.25); color: ${darkTheme.colors.text};
-  font-size: 10px; font-family: 'JetBrains Mono', monospace; line-height: 1.5;
+  font-size: 11px; font-family: 'JetBrains Mono', monospace; line-height: 1.5;
 `;
-const Row = styled.div` display: flex; gap: 6px; `;
-const ChoiceBtn = styled.button<{ $a?: boolean }>`
-  flex: 1; padding: 8px; border-radius: 6px; cursor: pointer;
-  border: 1px solid ${({ $a }) => $a ? darkTheme.colors.primary : darkTheme.colors.border};
-  background: ${({ $a }) => $a ? darkTheme.colors.primary : 'transparent'};
-  color: ${({ $a }) => $a ? '#000' : darkTheme.colors.textMuted};
-  font-size: 11px; font-weight: 600;
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
-`;
-const StatusBox = styled.div<{ $tone: 'idle' | 'active' | 'done' }>`
-  padding: 10px; border-radius: 0 6px 6px 0; font-size: 11px; line-height: 1.6;
-  border-left: 3px solid ${({ $tone }) =>
-    $tone === 'done' ? darkTheme.colors.success :
-    $tone === 'active' ? darkTheme.colors.primary : darkTheme.colors.border};
-  background: rgba(0,212,255,0.08);
-  color: ${darkTheme.colors.text};
-`;
-
 // ==================== 画布 ====================
 const StageLabel = styled.div`
   position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-  font-size: 10px; color: ${darkTheme.colors.textMuted}; max-width: 80%;
+  font-size: 11px; color: ${darkTheme.colors.textMuted}; max-width: 80%;
   padding: 4px 10px; background: rgba(0,0,0,0.3); border-radius: 4px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   z-index: 12;
@@ -114,7 +54,7 @@ const Packet = styled.div<{ $kind: 'request' | 'response' | 'tls' | 'push' }>`
   padding: 7px 12px; border-radius: 16px; white-space: nowrap;
   /* HTTP 的路径只有网关一个交点，报文放在设备上层，穿网关时也能看见 */
   z-index: 12;
-  font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
   background: ${({ $kind }) => $kind === 'request'
     ? 'linear-gradient(135deg, #38bdf8, #0284c7)'
     : $kind === 'tls'
@@ -126,24 +66,16 @@ const Packet = styled.div<{ $kind: 'request' | 'response' | 'tls' | 'push' }>`
 `;
 
 // ==================== 详情 ====================
-const SectionTitle = styled.div`
-  font-size: 11px; font-weight: 600; color: ${darkTheme.colors.textMuted};
-  margin-top: 4px;
-`;
 const Code = styled.pre`
   margin: 0; padding: 10px; border-radius: 8px; overflow: auto;
   background: rgba(0,0,0,0.3); border: 1px solid ${darkTheme.colors.border};
-  font-family: 'JetBrains Mono', monospace; font-size: 10px; line-height: 1.6;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.6;
   color: ${darkTheme.colors.textLight}; max-height: 220px; white-space: pre-wrap;
   word-break: break-all;
 `;
-const LogLine = styled.div`
-  font-family: 'JetBrains Mono', monospace; font-size: 10px; line-height: 1.8;
-  color: ${darkTheme.colors.textMuted};
-`;
 const StreamRow = styled.div` display: flex; flex-wrap: wrap; gap: 6px; `;
 const StreamChip = styled.button<{ $active?: boolean }>`
-  padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 10px;
+  padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 11px;
   font-family: 'JetBrains Mono', monospace;
   border: 1px solid ${({ $active }) => $active ? darkTheme.colors.primary : darkTheme.colors.border};
   background: ${({ $active }) => $active ? 'rgba(0,212,255,0.15)' : 'transparent'};
@@ -165,10 +97,6 @@ const parseHeaders = (text: string): Array<[string, string]> => text
   .filter(parts => parts.length >= 2)
   .map(([name, ...rest]) => [name.trim(), rest.join(':').trim()] as [string, string])
   .filter(([name, value]) => name.length > 0 && value.length > 0);
-
-const topoById = new Map(TOPOLOGY_NODES.map(node => [node.id, node]));
-const HOST_A = topoById.get('hostA')!;
-const WEB_SERVER = topoById.get('webServer')!;
 
 /** 主机 A → 交换机 → 网关 → Web 服务器，沿链路走 */
 const HTTP_PATH = toPoints(buildLinkPath(TOPOLOGY_NODES, TOPOLOGY_LINKS, 'hostA', 'webServer'));
@@ -226,7 +154,7 @@ const HttpVisualizer: React.FC = () => {
       <Main>
         {/* ── 左侧控制 ── */}
         <Panel>
-          <PanelH>🎮 控制</PanelH>
+          <PanelH><Icon name="controls" />操作控制</PanelH>
           <PanelC>
             <Btn
               $v="accent"
@@ -373,33 +301,35 @@ const HttpVisualizer: React.FC = () => {
         </Panel>
 
         {/* ── 中间画布：与 DNS / DHCP / ARP 共用同一张拓扑 ── */}
-        <FlowCanvas
-          testId="http-canvas"
-          nodes={TOPOLOGY_NODES}
-          packet={null}
-          zones={TOPOLOGY_ZONES}
-          links={TOPOLOGY_LINKS}
-        >
-          <PhaseBadge $phase={flow.phase}>{flow.stageLabel}</PhaseBadge>
-          <StageLabel>{channelLabel}</StageLabel>
+        <Stage>
+          <FlowCanvas
+            testId="http-canvas"
+            nodes={TOPOLOGY_NODES}
+            packet={null}
+            zones={TOPOLOGY_ZONES}
+            links={TOPOLOGY_LINKS}
+          >
+            <PhaseBadge $phase={flow.phase}>{flow.stageLabel}</PhaseBadge>
+            <StageLabel>{channelLabel}</StageLabel>
 
-          {flow.flights.map(flight => {
-            const point = flightPoint(flight);
-            return (
-              <Packet
-                key={flight.id}
-                $kind={flight.kind}
-                style={{ left: `${point.x}%`, top: `${point.y}%` }}
-              >
-                {flight.streamId ? `${flight.streamId} · ` : ''}{flight.label}
-              </Packet>
-            );
-          })}
-        </FlowCanvas>
+            {flow.flights.map(flight => {
+              const point = flightPoint(flight);
+              return (
+                <Packet
+                  key={flight.id}
+                  $kind={flight.kind}
+                  style={{ left: `${point.x}%`, top: `${point.y}%` }}
+                >
+                  {flight.streamId ? `${flight.streamId} · ` : ''}{flight.label}
+                </Packet>
+              );
+            })}
+          </FlowCanvas>
+        </Stage>
 
         {/* ── 右侧详情 ── */}
         <Panel>
-          <PanelH>📄 报文详情</PanelH>
+          <PanelH><Icon name="file" />报文详情</PanelH>
           <PanelC>
             <SectionTitle>流（stream）</SectionTitle>
             <StreamRow>

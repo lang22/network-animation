@@ -2,56 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { darkTheme } from '@/styles/theme';
 import { useCongestionControl } from '@/hooks/useCongestionControl';
+import { Icon } from '@/components/Layout/Icon';
+import { Stage } from '@/components/Flow/Stage';
 import Header from '@/components/Layout/Header';
 import AnimationCanvas from './AnimationCanvas';
 import CwndChart from './CwndChart';
 
-// ==================== 布局 ====================
-const Page = styled.div`
-  width: 100vw; height: 100vh;
-  display: grid; grid-template-rows: 48px 1fr;
-  background: ${darkTheme.colors.background}; overflow: hidden;
-`;
-const Main = styled.div`
-  display: grid; grid-template-columns: 220px 1fr 280px;
-  gap: 16px; padding: 16px; height: 100%; box-sizing: border-box;
-  /* 不加 min-height:0，面板内容变高会把整行撑破，画布随之超出视口 */
-  min-height: 0; overflow: hidden;
-`;
-const Panel = styled.div`
-  background: ${darkTheme.colors.surface}; border-radius: 12px;
-  border: 1px solid ${darkTheme.colors.border};
-  display: flex; flex-direction: column; overflow: hidden; min-height: 0;
-`;
-const PanelH = styled.div`
-  padding: 14px 16px; border-bottom: 1px solid ${darkTheme.colors.border};
-  font-size: 13px; font-weight: 600; color: ${darkTheme.colors.text};
-  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
-`;
-const PanelC = styled.div`
-  padding: 14px; display: flex; flex-direction: column; gap: 10px;
-  overflow-y: auto; flex: 1;
-`;
+import { Page, Main, Panel, PanelH, PanelC, Btn, ChoiceBtn as SpeedBtn, Input as NumberInput } from '@/components/Flow/flowStyles';
 
-// ==================== 按钮 ====================
-const Btn = styled.button<{ $v?: 'primary' | 'accent' }>`
-  width: 100%; padding: 11px 14px; border-radius: 8px;
-  font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none;
-  ${({ $v }) => $v === 'accent' ? `
-    background: linear-gradient(90deg, ${darkTheme.colors.primary}, ${darkTheme.colors.secondaryLight});
-    color: #fff; box-shadow: 0 0 12px ${darkTheme.colors.glow};
-  ` : $v === 'primary' ? `
-    background: ${darkTheme.colors.primary}; color: #000;
-  ` : `
-    background: ${darkTheme.colors.surfaceLight}; color: ${darkTheme.colors.text};
-    border: 1px solid ${darkTheme.colors.border};
-  `}
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
-  &:hover:not(:disabled) { opacity: 0.85; }
-`;
 const ToggleRow = styled.div`
   display: flex; align-items: center; justify-content: space-between;
-  padding: 8px 0; font-size: 11px; color: ${darkTheme.colors.text};
+  padding: 8px 0; font-size: 12px; color: ${darkTheme.colors.text};
 `;
 const Toggle = styled.button<{ $on: boolean }>`
   width: 40px; height: 22px; border-radius: 11px; border: none;
@@ -64,29 +25,10 @@ const Toggle = styled.button<{ $on: boolean }>`
     background: white; transition: all 0.2s;
   }
 `;
-const SpeedBtn = styled.button<{ $a?: boolean }>`
-  flex: 1; padding: 6px; border-radius: 5px;
-  border: 1px solid ${({ $a }) => $a ? darkTheme.colors.primary : darkTheme.colors.border};
-  background: ${({ $a }) => $a ? darkTheme.colors.primary : 'transparent'};
-  color: ${({ $a }) => $a ? '#000' : darkTheme.colors.textMuted}; font-size: 11px; cursor: pointer;
-`;
 const CompactGrid = styled.div`
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
 `;
-const MiniBtn = styled.button<{ $a?: boolean }>`
-  padding: 6px; border-radius: 5px; cursor: pointer;
-  border: 1px solid ${({ $a }) => $a ? darkTheme.colors.primary : darkTheme.colors.border};
-  background: ${({ $a }) => $a ? darkTheme.colors.primary : 'transparent'};
-  color: ${({ $a }) => $a ? '#000' : darkTheme.colors.textMuted};
-  font-size: 10px; font-weight: 600;
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
-`;
-const NumberInput = styled.input`
-  width: 100%; box-sizing: border-box; padding: 8px 10px;
-  border-radius: 6px; border: 1px solid ${darkTheme.colors.border};
-  background: rgba(0,0,0,0.25); color: ${darkTheme.colors.text};
-  font-size: 11px;
-`;
+const MiniBtn = styled(SpeedBtn)` flex: none; padding: 7px 3px; font-size: 11px; `;
 const Status = styled.div`
   padding: 10px; background: rgba(0,212,255,0.08);
   border-left: 3px solid ${darkTheme.colors.primary};
@@ -162,13 +104,13 @@ const CongestionVisualizer: React.FC = () => {
       <Main>
         {/* ── 左侧控制 ── */}
         <Panel>
-          <PanelH>🎮 控制</PanelH>
+          <PanelH><Icon name="controls" />操作控制</PanelH>
           <PanelC>
             <Btn $v="accent" onClick={ctrl.performFullDemo} disabled={ctrl.isPlaying}>⚡ 完整演示</Btn>
             <Btn $v="primary" onClick={ctrl.performSlowStart} disabled={ctrl.isPlaying}>慢启动</Btn>
-            <ToggleRow>丢包模拟 <Toggle $on={ctrl.packetLossEnabled} onClick={ctrl.togglePacketLoss} /></ToggleRow>
-            <ToggleRow>选择确认 SACK <Toggle $on={ctrl.sackEnabled} onClick={ctrl.toggleSack} /></ToggleRow>
-            <div style={{ fontSize: 10, color: darkTheme.colors.textMuted }}>丢包率</div>
+            <ToggleRow>丢包模拟 <Toggle aria-label="丢包模拟" aria-pressed={ctrl.packetLossEnabled} $on={ctrl.packetLossEnabled} onClick={ctrl.togglePacketLoss} /></ToggleRow>
+            <ToggleRow>选择确认 SACK <Toggle aria-label="选择确认 SACK" aria-pressed={ctrl.sackEnabled} $on={ctrl.sackEnabled} onClick={ctrl.toggleSack} /></ToggleRow>
+            <div style={{ fontSize: 11, color: darkTheme.colors.textMuted }}>丢包率</div>
             <CompactGrid>
               {[0, 0.05, 0.1, 0.2].map(rate => (
                 <MiniBtn
@@ -181,7 +123,7 @@ const CongestionVisualizer: React.FC = () => {
                 </MiniBtn>
               ))}
             </CompactGrid>
-            <div style={{ fontSize: 10, color: darkTheme.colors.textMuted }}>指定丢包序号（可填多个，如 8,12）</div>
+            <div style={{ fontSize: 11, color: darkTheme.colors.textMuted }}>指定丢包序号（可填多个，如 8,12）</div>
             <NumberInput
               type="text"
               placeholder="8,12"
@@ -204,7 +146,7 @@ const CongestionVisualizer: React.FC = () => {
             >
               丢掉 #{ctrl.window.nextSeq}
             </MiniBtn>
-            <div style={{ fontSize: 10, color: darkTheme.colors.textMuted }}>速度</div>
+            <div style={{ fontSize: 11, color: darkTheme.colors.textMuted }}>速度</div>
             <div style={{ display: 'flex', gap: 4 }}>
               {[0.5, 1, 2, 3].map(s => <SpeedBtn key={s} $a={speed === s} onClick={() => setSpeed(s)}>{s}x</SpeedBtn>)}
             </div>
@@ -224,20 +166,22 @@ const CongestionVisualizer: React.FC = () => {
         </Panel>
 
         {/* ── 中间画布 ── */}
-        <AnimationCanvas
-          flightBalls={ctrl.flightBalls}
-          progressMap={ctrl.progressMap}
-          phase={ctrl.phase}
-          rttCount={ctrl.rttCount}
-          cwnd={ctrl.window.cwnd}
-          ssthresh={ctrl.window.ssthresh}
-          ackedPackets={ctrl.ackedPackets}
-          isPlaying={ctrl.isPlaying}
-        />
+        <Stage>
+          <AnimationCanvas
+            flightBalls={ctrl.flightBalls}
+            progressMap={ctrl.progressMap}
+            phase={ctrl.phase}
+            rttCount={ctrl.rttCount}
+            cwnd={ctrl.window.cwnd}
+            ssthresh={ctrl.window.ssthresh}
+            ackedPackets={ctrl.ackedPackets}
+            isPlaying={ctrl.isPlaying}
+          />
+        </Stage>
 
         {/* ── 右侧统计 ── */}
         <Panel>
-          <PanelH>📊 统计</PanelH>
+          <PanelH><Icon name="congestion" />实时统计</PanelH>
           <PanelC>
             <div style={{ fontSize: 11, color: darkTheme.colors.textMuted }}>
               阶段: <span style={{ color: darkTheme.colors.primary }}>{phaseLabel(ctrl.phase)}</span>
@@ -249,7 +193,7 @@ const CongestionVisualizer: React.FC = () => {
             <StatRow>已确认 <span>{ctrl.ackedPackets}</span></StatRow>
             <StatRow>已丢包 <span style={{ color: darkTheme.colors.error }}>{ctrl.lostPackets}</span></StatRow>
 
-            <div style={{ fontSize: 10, color: darkTheme.colors.textMuted, marginTop: 4 }}>发送窗口</div>
+            <div style={{ fontSize: 11, color: darkTheme.colors.textMuted, marginTop: 4 }}>发送窗口</div>
             <WindowGrid>
               {Array.from({ length: displaySlots }, (_, i) => {
                 const s = i < ctrl.ackedPackets % displaySlots ? 'acked'
@@ -267,7 +211,7 @@ const CongestionVisualizer: React.FC = () => {
 
             <CwndChart history={ctrl.cwndHistory} />
 
-            <div style={{ fontSize: 10, color: darkTheme.colors.textMuted }}>📋 事件日志</div>
+            <div style={{ fontSize: 11, color: darkTheme.colors.textMuted }}>📋 事件日志</div>
             <LogArea ref={logAreaRef}>
               {ctrl.eventLog.map(e => <LogLine key={e.id} $type={e.type}>{e.text}</LogLine>)}
             </LogArea>

@@ -11,7 +11,7 @@ const CanvasPanel = styled.div`
 `;
 const Canvas = styled.div`
   position: absolute; inset: 0;
-  background: linear-gradient(180deg, ${darkTheme.colors.background}, ${darkTheme.colors.surface});
+  background: radial-gradient(#233346 .85px, transparent 1px) center / 18px 18px, #0d1723;
 `;
 
 const EndpointBox = styled.div<{ $type: 'sender' | 'receiver' }>`
@@ -21,14 +21,14 @@ const EndpointBox = styled.div<{ $type: 'sender' | 'receiver' }>`
   align-items: center; justify-content: center; gap: 8px;
   padding: 20px 12px; color: white;
   background: linear-gradient(180deg,
-    ${({ $type }) => $type === 'sender' ? '#1e40af' : '#166534'} 0%,
-    ${({ $type }) => $type === 'sender' ? '#1e3a8a' : '#14532d'} 100%);
+    ${({ $type }) => $type === 'sender' ? '#163e64' : '#134740'} 0%,
+    ${({ $type }) => $type === 'sender' ? '#13263e' : '#102a30'} 100%);
   border: 1px solid rgba(255,255,255,0.15);
   box-shadow: 0 4px 20px rgba(0,0,0,0.4);
 `;
 const EpTitle = styled.div` font-size: 16px; font-weight: 700; `;
 const EpLabel = styled.div`
-  font-size: 11px; opacity: 0.5; text-transform: uppercase; letter-spacing: 1px;
+  font-size: 11px; opacity: 0.8; text-transform: uppercase; letter-spacing: 1px;
   font-family: 'JetBrains Mono', monospace;
 `;
 const EpValue = styled.div<{ $v?: 'cwnd' | 'other' }>`
@@ -61,14 +61,14 @@ const rttPulse = keyframes`
   100% { transform: translate(-50%,-50%) scale(1); }
 `;
 const RttIndicator = styled.div`
-  position: absolute; top: 18px; right: 160px;
+  position: absolute; top: 18px; right: 178px;
   font-family: 'JetBrains Mono', monospace; font-weight: 700;
   color: ${darkTheme.colors.primary}; font-size: 14px;
   z-index: 15; pointer-events: none;
   text-shadow: 0 0 8px ${darkTheme.colors.glow};
 `;
 const RttPulseRing = styled.div<{ $key: number }>`
-  position: absolute; top: 26px; right: 168px;
+  position: absolute; top: 26px; right: 154px;
   width: 8px; height: 8px; border-radius: 50%;
   background: ${darkTheme.colors.primary};
   box-shadow: 0 0 10px ${darkTheme.colors.glow};

@@ -1,4 +1,6 @@
 ﻿import React, { useState } from 'react';
+import { Icon } from '@/components/Layout/Icon';
+import { Stage } from '@/components/Flow/Stage';
 import Header from '@/components/Layout/Header';
 import FlowCanvas from '@/components/Flow/FlowCanvas';
 import { TOPOLOGY_LINKS, TOPOLOGY_ZONES } from '@/services/protocols/topology';
@@ -50,7 +52,7 @@ const DnsVisualizer: React.FC = () => {
       <Header title="DNS 协议" />
       <Main>
         <Panel>
-          <PanelH>🎮 控制</PanelH>
+          <PanelH><Icon name="controls" />操作控制</PanelH>
           <PanelC>
             <Btn $v="accent" disabled={flow.status === 'playing'} onClick={start}>
               🔍 开始解析
@@ -103,10 +105,12 @@ const DnsVisualizer: React.FC = () => {
           </PanelC>
         </Panel>
 
-        <FlowCanvas nodes={DNS_NODES} packet={flow.packet} zones={TOPOLOGY_ZONES} links={TOPOLOGY_LINKS} />
+        <Stage>
+          <FlowCanvas nodes={DNS_NODES} packet={flow.packet} zones={TOPOLOGY_ZONES} links={TOPOLOGY_LINKS} />
+        </Stage>
 
         <Panel>
-          <PanelH>📄 解析结果</PanelH>
+          <PanelH><Icon name="file" />解析结果</PanelH>
           <PanelC>
             {done && answer ? (
               <>

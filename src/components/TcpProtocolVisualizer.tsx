@@ -3,115 +3,18 @@ import styled from 'styled-components';
 import { useTcpAnimation } from '@/hooks/useTcpAnimation';
 import { TcpConnectionState } from '@/types/networkTypes';
 import { darkTheme } from '@/styles/theme';
+import { Icon } from '@/components/Layout/Icon';
+import { Stage } from '@/components/Flow/Stage';
 import Header from '@/components/Layout/Header';
 import TcpTopologyCanvas from '@/components/Tcp/TcpTopologyCanvas';
 import Packet from '@/components/Animation/Packet';
 import PacketDetailPanel from '@/components/Panels/PacketDetailPanel';
 
-// ==================== 页面容器 ====================
-const PageContainer = styled.div`
-    width: 100vw;
-    height: 100vh;
-    display: grid;
-    grid-template-rows: 48px 1fr;
-    background: ${darkTheme.colors.background};
-    overflow: hidden;
-`;
-
-// ==================== 主内容区域 ====================
-const MainLayout = styled.div`
-    display: grid;
-    grid-template-columns: 220px 1fr 300px;
-    gap: 16px;
-    padding: 16px;
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
-    overflow: hidden;
-`;
-
-// ==================== 通用面板样式 ====================
-const Panel = styled.div`
-    background: ${darkTheme.colors.surface};
-    border-radius: 12px;
-    border: 1px solid ${darkTheme.colors.border};
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-`;
-
-const PanelHeader = styled.div`
-    padding: 14px 16px;
-    border-bottom: 1px solid ${darkTheme.colors.border};
-    font-size: 13px;
-    font-weight: 600;
-    color: ${darkTheme.colors.text};
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-`;
-
-const PanelContent = styled.div`
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    overflow-y: auto;
-    flex: 1;
-`;
-
-// ==================== 按钮样式 ====================
-const Button = styled.button<{ $variant?: 'primary' | 'secondary' | 'danger' | 'accent' }>`
-    width: 100%;
-    padding: 12px 16px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    ${({ $variant }) => {
-        switch ($variant) {
-            case 'primary':
-                return `
-                    background: ${darkTheme.colors.primary};
-                    color: #000;
-                    border: none;
-                    &:hover:not(:disabled) { opacity: 0.9; }
-                `;
-            case 'accent':
-                return `
-                    background: linear-gradient(90deg, ${darkTheme.colors.primary}, ${darkTheme.colors.secondaryLight});
-                    color: #fff;
-                    border: none;
-                    box-shadow: 0 0 12px ${darkTheme.colors.glow};
-                    &:hover:not(:disabled) { opacity: 0.9; box-shadow: 0 0 18px ${darkTheme.colors.glow}; }
-                `;
-            case 'danger':
-                return `
-                    background: ${darkTheme.colors.error};
-                    color: white;
-                    border: none;
-                    &:hover:not(:disabled) { opacity: 0.9; }
-                `;
-            default:
-                return `
-                    background: ${darkTheme.colors.surfaceLight};
-                    color: ${darkTheme.colors.text};
-                    border: 1px solid ${darkTheme.colors.border};
-                    &:hover:not(:disabled) { border-color: ${darkTheme.colors.primary}; }
-                `;
-        }
-    }}
-
-    &:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-    }
-`;
+import { Page as PageContainer, Main as MainLayout, Panel, PanelH as PanelHeader, PanelC as PanelContent,
+    Btn as Button, ChoiceBtn as SpeedBtn } from '@/components/Flow/flowStyles';
 
 const ButtonGroup = styled.div`
+    @media (max-width: 1199px) { && { display: grid; grid-template-columns: repeat(2, 1fr); } }
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -132,24 +35,6 @@ const SpeedLabel = styled.div`
 const SpeedButtons = styled.div`
     display: flex;
     gap: 6px;
-`;
-
-const SpeedBtn = styled.button<{ $active?: boolean }>`
-    flex: 1;
-    padding: 8px;
-    background: ${({ $active }) => $active ? darkTheme.colors.primary : 'transparent'};
-    border: 1px solid ${({ $active }) => $active ? darkTheme.colors.primary : darkTheme.colors.border};
-    border-radius: 6px;
-    color: ${({ $active }) => $active ? '#000' : darkTheme.colors.textMuted};
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:hover {
-        border-color: ${darkTheme.colors.primary};
-        color: ${({ $active }) => $active ? '#000' : darkTheme.colors.primary};
-    }
 `;
 
 // ==================== 状态显示 ====================
@@ -290,6 +175,8 @@ const TimelineBar = styled.div`
     border: 1px solid ${darkTheme.colors.border};
     padding: 14px 24px;
     min-width: 400px;
+    max-width: 96%;
+    overflow-x: auto;
 `;
 
 const TimelineTitle = styled.div`
@@ -314,7 +201,7 @@ const ProgressStep = styled.div<{ $active?: boolean; $done?: boolean }>`
 
     &:not(:last-child)::after {
         content: '';
-        width: 60px;
+        width: 24px;
         height: 2px;
         background: ${({ $done }) => $done ? darkTheme.colors.primary : darkTheme.colors.border};
     }
@@ -430,57 +317,57 @@ const TcpProtocolVisualizer: React.FC = () => {
 
     return (
         <PageContainer>
-            <Header />
+            <Header title="TCP 协议模拟器" />
             <MainLayout>
                 {/* 左侧控制面板 */}
                 <Panel>
-                    <PanelHeader>🎮 操作控制</PanelHeader>
+                    <PanelHeader><Icon name="controls" />操作控制</PanelHeader>
                     <PanelContent>
                         <ButtonGroup>
                             <Button
-                                $variant="accent"
+                                $v="accent"
                                 onClick={handleFullFlow}
                                 disabled={isPlaying || fullFlowActive}
                             >
                                 ⚡ 一键演示
                             </Button>
                             <Button
-                                $variant="primary"
+                                $v="primary"
                                 onClick={handleHandshake}
                                 disabled={isPlaying || fullFlowActive || !!connection}
                             >
                                 {connection ? '已连接' : '开始握手'}
                             </Button>
                             <Button
-                                $variant="secondary"
+                                $v="secondary"
                                 onClick={handleDataTransfer}
                                 disabled={isPlaying || fullFlowActive || !connection || connection.state !== TcpConnectionState.ESTABLISHED}
                             >
                                 发送数据
                             </Button>
                             <Button
-                                $variant="danger"
+                                $v="danger"
                                 onClick={handleClose}
                                 disabled={isPlaying || fullFlowActive || !connection || connection.state !== TcpConnectionState.ESTABLISHED}
                             >
                                 关闭连接
                             </Button>
                             <Button
-                                $variant="danger"
+                                $v="danger"
                                 onClick={handleServerClose}
                                 disabled={isPlaying || fullFlowActive || !connection || connection.state !== TcpConnectionState.ESTABLISHED}
                             >
                                 服务器关闭
                             </Button>
                             <Button
-                                $variant="secondary"
+                                $v="secondary"
                                 onClick={handleHalfClose}
                                 disabled={isPlaying || fullFlowActive || !connection || connection.state !== TcpConnectionState.ESTABLISHED}
                             >
                                 半关闭
                             </Button>
                             <Button
-                                $variant="secondary"
+                                $v="secondary"
                                 onClick={handleSimultaneousClose}
                                 disabled={isPlaying || fullFlowActive || !connection || connection.state !== TcpConnectionState.ESTABLISHED}
                             >
@@ -494,9 +381,9 @@ const TcpProtocolVisualizer: React.FC = () => {
                         <SpeedControl>
                             <SpeedLabel>动画速度</SpeedLabel>
                             <SpeedButtons>
-                                <SpeedBtn $active={speed === 0.5} onClick={() => setSpeed(0.5)}>0.5x</SpeedBtn>
-                                <SpeedBtn $active={speed === 1} onClick={() => setSpeed(1)}>1x</SpeedBtn>
-                                <SpeedBtn $active={speed === 2} onClick={() => setSpeed(2)}>2x</SpeedBtn>
+                                <SpeedBtn $a={speed === 0.5} onClick={() => setSpeed(0.5)}>0.5x</SpeedBtn>
+                                <SpeedBtn $a={speed === 1} onClick={() => setSpeed(1)}>1x</SpeedBtn>
+                                <SpeedBtn $a={speed === 2} onClick={() => setSpeed(2)}>2x</SpeedBtn>
                             </SpeedButtons>
                         </SpeedControl>
 
@@ -546,75 +433,77 @@ const TcpProtocolVisualizer: React.FC = () => {
                 </Panel>
 
                 {/* 中间动画区域 */}
-                <AnimationPanel>
-                    {timelineSteps.length > 0 && (
-                        <TimelineBar>
-                            <TimelineTitle>⏱️ {getTimelineTitle()}</TimelineTitle>
-                            <TimelineProgress>
-                                {timelineSteps.map((step, index) => (
-                                    <ProgressStep
-                                        key={step.id}
-                                        $active={step.active}
-                                        $done={step.completed}
-                                    >
-                                        <ProgressDot $active={step.active} $done={step.completed}>
-                                            {step.completed ? '✓' : step.active ? '●' : (index + 1)}
-                                        </ProgressDot>
-                                        <ProgressLabel $active={step.active} $done={step.completed}>
-                                            {step.label}
-                                        </ProgressLabel>
-                                    </ProgressStep>
-                                ))}
-                            </TimelineProgress>
-                        </TimelineBar>
-                    )}
-                    <AnimationArea ref={diagramRef}>
-                        <TcpTopologyCanvas
-                            clientActive={animationUI.clientActive}
-                            serverActive={animationUI.serverActive}
-                            connectionActive={animationUI.connectionLineActive}
-                            clientState={animationUI.clientState}
-                            serverState={animationUI.serverState}
-                            clientReceivedPackets={packetHistory.filter(h => h.packet.direction === 'response').map(h => h.packet)}
-                            serverReceivedPackets={packetHistory.filter(h => h.packet.direction === 'request').map(h => h.packet)}
-                            onPacketClick={(packet) => selectPacket(packet)}
-                            selectedPacketId={selectedPacket?.id}
-                            connection={connection}
-                        >
-                            {animationUI.activePackets.map((packet) => {
-                                    const isSelected = selectedPacket?.id === packet.networkPacketId;
-                                    return (
-                                        <Packet
-                                            key={packet.id}
-                                            x={packet.position.x}
-                                            y={packet.position.y}
-                                            percent
-                                            type={packet.type}
-                                            moving={!packet.completed}
-                                            disappearing={packet.completed}
-                                            direction={packet.direction}
-                                            seqNum={packet.seqNum}
-                                            ackNum={packet.ackNum}
-                                            selected={isSelected}
-                                            onClick={() => {
-                                                // 通过 networkPacketId 精确查找历史包
-                                                const historyPacket = packetHistory.find(
-                                                    p => p.packet.id === packet.networkPacketId
-                                                );
-                                                if (historyPacket) {
-                                                    selectPacket(historyPacket.packet);
-                                                }
-                                            }}
-                                        />
-                                    );
-                                })}
-                        </TcpTopologyCanvas>
-                    </AnimationArea>
-                </AnimationPanel>
+                <Stage>
+                  <AnimationPanel>
+                      {timelineSteps.length > 0 && (
+                          <TimelineBar>
+                              <TimelineTitle>⏱️ {getTimelineTitle()}</TimelineTitle>
+                              <TimelineProgress>
+                                  {timelineSteps.map((step, index) => (
+                                      <ProgressStep
+                                          key={step.id}
+                                          $active={step.active}
+                                          $done={step.completed}
+                                      >
+                                          <ProgressDot $active={step.active} $done={step.completed}>
+                                              {step.completed ? '✓' : step.active ? '●' : (index + 1)}
+                                          </ProgressDot>
+                                          <ProgressLabel $active={step.active} $done={step.completed}>
+                                              {step.label}
+                                          </ProgressLabel>
+                                      </ProgressStep>
+                                  ))}
+                              </TimelineProgress>
+                          </TimelineBar>
+                      )}
+                      <AnimationArea ref={diagramRef}>
+                          <TcpTopologyCanvas
+                              clientActive={animationUI.clientActive}
+                              serverActive={animationUI.serverActive}
+                              connectionActive={animationUI.connectionLineActive}
+                              clientState={animationUI.clientState}
+                              serverState={animationUI.serverState}
+                              clientReceivedPackets={packetHistory.filter(h => h.packet.direction === 'response').map(h => h.packet)}
+                              serverReceivedPackets={packetHistory.filter(h => h.packet.direction === 'request').map(h => h.packet)}
+                              onPacketClick={(packet) => selectPacket(packet)}
+                              selectedPacketId={selectedPacket?.id}
+                              connection={connection}
+                          >
+                              {animationUI.activePackets.map((packet) => {
+                                      const isSelected = selectedPacket?.id === packet.networkPacketId;
+                                      return (
+                                          <Packet
+                                              key={packet.id}
+                                              x={packet.position.x}
+                                              y={packet.position.y}
+                                              percent
+                                              type={packet.type}
+                                              moving={!packet.completed}
+                                              disappearing={packet.completed}
+                                              direction={packet.direction}
+                                              seqNum={packet.seqNum}
+                                              ackNum={packet.ackNum}
+                                              selected={isSelected}
+                                              onClick={() => {
+                                                  // 通过 networkPacketId 精确查找历史包
+                                                  const historyPacket = packetHistory.find(
+                                                      p => p.packet.id === packet.networkPacketId
+                                                  );
+                                                  if (historyPacket) {
+                                                      selectPacket(historyPacket.packet);
+                                                  }
+                                              }}
+                                          />
+                                      );
+                                  })}
+                          </TcpTopologyCanvas>
+                      </AnimationArea>
+                  </AnimationPanel>
+                </Stage>
 
                 {/* 右侧信息面板 */}
                 <Panel>
-                    <PanelHeader>📦 数据包详情</PanelHeader>
+                    <PanelHeader><Icon name="file" />数据包详情</PanelHeader>
                     <PanelContent style={{ flex: '1' }}>
                         <PacketDetailPanel packet={selectedPacket} />
                     </PanelContent>

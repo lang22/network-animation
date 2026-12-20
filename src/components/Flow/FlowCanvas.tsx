@@ -9,9 +9,10 @@ const CanvasPanel = styled.div`
   width: 100%; height: 100%; box-sizing: border-box;
   background: ${darkTheme.colors.surface}; border-radius: 12px;
   border: 1px solid ${darkTheme.colors.border};
-  background-image:
-    radial-gradient(circle at 20% 30%, rgba(0,212,255,0.06), transparent 40%),
-    radial-gradient(circle at 80% 70%, rgba(124,58,237,0.06), transparent 40%);
+  container-type: inline-size;
+  background-color: #0d1723;
+  background-image: radial-gradient(#233346 0.85px, transparent 1px);
+  background-size: 18px 18px;
 `;
 
 /** 链路层：用 0-100 的百分比坐标系，线宽不随缩放变化 */
@@ -22,9 +23,9 @@ const LinkLayer = styled.svg`
 
 const Zone = styled.div<{ $active: boolean }>`
   position: absolute; border-radius: 14px; pointer-events: none; z-index: 1;
-  border: 1px dashed ${({ $active }) => $active ? 'rgba(0,212,255,0.45)' : 'rgba(255,255,255,0.14)'};
-  background: ${({ $active }) => $active ? 'rgba(0,212,255,0.05)' : 'rgba(255,255,255,0.02)'};
-  box-shadow: ${({ $active }) => $active ? 'inset 0 0 24px rgba(0,212,255,0.10)' : 'none'};
+  border: 1px dashed ${({ $active }) => $active ? 'rgba(64,228,197,0.45)' : 'rgba(255,255,255,0.14)'};
+  background: ${({ $active }) => $active ? 'rgba(64,228,197,0.05)' : 'rgba(255,255,255,0.02)'};
+  box-shadow: ${({ $active }) => $active ? 'inset 0 0 24px rgba(64,228,197,0.10)' : 'none'};
   transition: border-color 0.3s ease, background 0.3s ease;
 `;
 const ZoneLabel = styled.div`
@@ -34,22 +35,22 @@ const ZoneLabel = styled.div`
   font-family: 'JetBrains Mono', monospace;
 `;
 
-const NodeBox = styled.div<{
+const NodeBox = styled.button<{
   $tone: FlowNode['tone'];
   $active: boolean;
   $selected?: boolean;
   $clickable?: boolean;
 }>`
   position: absolute; transform: translate(-50%, -50%);
-  width: 120px; padding: 12px 8px; border-radius: 12px;
+  width: min(128px, 13.3cqw); padding: 12px 3px; border-radius: 12px;
   text-align: center; color: #fff; z-index: 10;
-  border: 1px solid ${({ $active }) => $active ? darkTheme.colors.primary : 'rgba(255,255,255,0.14)'};
+  border: 1px solid ${({ $active, $tone }) => $active ? darkTheme.colors.primary : $tone === 'client' ? '#238978' : $tone === 'infra' ? '#6657a3' : '#325d94'};
   box-shadow: ${({ $active }) => $active ? `0 0 18px ${darkTheme.colors.glow}` : '0 4px 14px rgba(0,0,0,0.35)'};
   transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
   cursor: ${({ $clickable }) => $clickable ? 'pointer' : 'default'};
   background: linear-gradient(180deg,
-    ${({ $tone }) => $tone === 'client' ? '#166534' : $tone === 'infra' ? '#4c1d95' : '#1e3a8a'} 0%,
-    ${({ $tone }) => $tone === 'client' ? '#14532d' : $tone === 'infra' ? '#2e1065' : '#172554'} 100%);
+    ${({ $tone }) => $tone === 'client' ? '#14443f' : $tone === 'infra' ? '#312950' : '#183658'} 0%,
+    ${({ $tone }) => $tone === 'client' ? '#0f2d31' : $tone === 'infra' ? '#221f3f' : '#13263e'} 100%);
 
   ${({ $clickable }) => $clickable && css`
     &:hover { transform: translate(-50%, -50%) scale(1.04); }
@@ -57,7 +58,7 @@ const NodeBox = styled.div<{
 
   ${({ $selected }) => $selected && css`
     border-color: #fff;
-    box-shadow: 0 0 0 2px rgba(255,255,255,0.35), 0 0 22px rgba(0,212,255,0.45);
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.35), 0 0 22px rgba(64,228,197,0.45);
   `}
 `;
 
@@ -94,10 +95,10 @@ const CardNote = styled.div`
   color: ${darkTheme.colors.textMuted}; border-top: 1px solid rgba(255,255,255,0.08);
 `;
 
-const NodeLabel = styled.div` font-size: 13px; font-weight: 700; line-height: 1.3; `;
+const NodeLabel = styled.div` font-size: clamp(11px, 1.5cqw, 13px); font-weight: 600; line-height: 1.4; `;
 const NodeDetail = styled.div`
-  margin-top: 6px; font-size: 10px; opacity: 0.6; line-height: 1.5;
-  font-family: 'JetBrains Mono', monospace; white-space: pre-line;
+  margin-top: 6px; font-size: clamp(9px, 1.22cqw, 11px); color: #b7cbda; line-height: 1.5;
+  font-family: Consolas, monospace; white-space: pre-line; overflow-wrap: anywhere;
 `;
 
 const pulse = keyframes`
@@ -125,7 +126,7 @@ const Legend = styled.div`
     border-radius: 50%; margin-right: 5px; vertical-align: middle;
     background: currentColor;
   }
-  .client { color: #4ade80; }
+  .client { color: #40e4c5; }
   .server { color: #60a5fa; }
   .infra { color: #c4b5fd; }
 `;
@@ -164,7 +165,7 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({
       && selected.y >= zone.y && selected.y <= zone.y + zone.h)
     : undefined;
   const cardAbove = selected ? selected.y > 60 : false;
-  const cardLeft = selected ? Math.min(Math.max(selected.x, 14), 86) : 50;
+  const cardLeft = selected ? Math.min(Math.max(selected.x, 16), 84) : 50;
 
   const activeIds = new Set<string>();
   if (from) activeIds.add(from.id);
@@ -201,7 +202,7 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({
               y1={start.y}
               x2={end.x}
               y2={end.y}
-              stroke={link.kind === 'wan' ? 'rgba(0,212,255,0.28)' : 'rgba(255,255,255,0.10)'}
+              stroke={link.kind === 'wan' ? 'rgba(74,210,207,0.5)' : 'rgba(175,205,237,0.37)'}
               strokeWidth={1}
               strokeDasharray={link.kind === 'wan' ? '4 3' : undefined}
               vectorEffect="non-scaling-stroke"
@@ -218,6 +219,7 @@ const FlowCanvas: React.FC<FlowCanvasProps> = ({
           $active={activeIds.has(node.id)}
           $selected={selectedId === node.id}
           $clickable
+          aria-expanded={selectedId === node.id}
           style={{ left: `${node.x}%`, top: `${node.y}%` }}
           onClick={event => {
             event.stopPropagation();

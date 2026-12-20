@@ -27,7 +27,7 @@ describe('ArpVisualizer', () => {
     renderPage();
 
     expect(screen.getByText('ARP 协议')).toBeInTheDocument();
-    expect(screen.getByText('📄 ARP 缓存')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'ARP 缓存' })).toBeInTheDocument();
     expect(screen.getByText('局域网主机')).toBeInTheDocument();
     expect(screen.getAllByText(/192\.168\.1\.10/).length).toBeGreaterThan(0);
   });

@@ -1,106 +1,170 @@
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 import { darkTheme } from '@/styles/theme';
 
-// DNS / DHCP 页面共用的样式骨架，保持和拥塞控制、HTTP 页面一致的外观
+const { colors } = darkTheme;
 
 export const Page = styled.div`
-  width: 100vw; height: 100vh;
-  display: grid; grid-template-rows: 48px 1fr;
-  background: ${darkTheme.colors.background}; overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: ${colors.background};
+  @media (max-width: 1199px) {
+    height: auto;
+    grid-template-rows: auto auto;
+  }
 `;
-export const Main = styled.div`
-  display: grid; grid-template-columns: 220px 1fr 320px;
-  gap: 16px; padding: 16px; height: 100%; box-sizing: border-box;
-  min-height: 0; overflow: hidden;
+
+export const Main = styled.main`
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr) clamp(285px, 22vw, 350px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  min-height: 0;
+  @media (max-width: 1199px) {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: clamp(420px, 55vh, 680px) auto;
+  }
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max(310px, 75vw) auto auto;
+    gap: 12px;
+    padding: 10px;
+  }
 `;
-export const Panel = styled.div`
-  background: ${darkTheme.colors.surface}; border-radius: 12px;
-  border: 1px solid ${darkTheme.colors.border};
-  display: flex; flex-direction: column; overflow: hidden; min-height: 0;
+
+export const Panel = styled.section`
+  background: ${colors.surface};
+  border-radius: 12px;
+  border: 1px solid ${colors.border};
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
 `;
-export const PanelH = styled.div`
-  padding: 14px 16px; border-bottom: 1px solid ${darkTheme.colors.border};
-  font-size: 13px; font-weight: 600; color: ${darkTheme.colors.text};
-  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+
+export const PanelH = styled.h2`
+  margin: 0;
+  padding: 16px;
+  border-bottom: 1px solid ${colors.border};
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  svg { color: ${colors.primary}; }
 `;
+
 export const PanelC = styled.div`
-  padding: 14px; display: flex; flex-direction: column; gap: 10px;
-  overflow-y: auto; flex: 1; min-height: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  > * { flex-shrink: 0; }
 `;
-export const Btn = styled.button<{ $v?: 'primary' | 'accent' }>`
-  width: 100%; padding: 11px 14px; border-radius: 8px;
-  font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none;
-  ${({ $v }) => $v === 'accent' ? `
-    background: linear-gradient(90deg, ${darkTheme.colors.primary}, ${darkTheme.colors.secondaryLight});
-    color: #fff; box-shadow: 0 0 12px ${darkTheme.colors.glow};
-  ` : `
-    background: ${darkTheme.colors.surfaceLight}; color: ${darkTheme.colors.text};
-    border: 1px solid ${darkTheme.colors.border};
+
+export const Btn = styled.button<{ $v?: 'primary' | 'accent' | 'secondary' | 'danger' }>`
+  width: 100%;
+  padding: 11px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  background: ${colors.surfaceLight};
+  color: ${colors.text};
+  border: 1px solid ${colors.border};
+  ${({ $v }) => $v === 'accent' && css`
+    background: ${colors.primary};
+    border-color: transparent;
+    color: #062d2b;
   `}
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
-  &:hover:not(:disabled) { opacity: 0.85; }
+  ${({ $v }) => $v === 'primary' && css`
+    background: #143338;
+    border-color: #256561;
+    color: ${colors.primary};
+  `}
+  ${({ $v }) => $v === 'danger' && css`
+    background: #362432;
+    color: #ff929d;
+    border-color: #613342;
+  `}
+  &:disabled { opacity: 0.48; cursor: not-allowed; }
+  &:hover:not(:disabled) { filter: brightness(1.12); border-color: currentColor; }
 `;
-export const FieldLabel = styled.div` font-size: 10px; color: ${darkTheme.colors.textMuted}; `;
+
+export const FieldLabel = styled.div`
+  font-size: 12px;
+  margin-top: 4px;
+  color: ${colors.textLight};
+`;
+
 export const Input = styled.input`
-  width: 100%; box-sizing: border-box; padding: 8px 10px;
-  border-radius: 6px; border: 1px solid ${darkTheme.colors.border};
-  background: rgba(0,0,0,0.25); color: ${darkTheme.colors.text};
-  font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  width: 100%; padding: 9px 10px;
+  border-radius: 6px; border: 1px solid ${colors.border};
+  background: #0b141f; color: ${colors.text};
+  font-size: 12px; font-family: Consolas, monospace;
 `;
+
 export const Row = styled.div` display: flex; gap: 6px; `;
 export const ChoiceBtn = styled.button<{ $a?: boolean }>`
-  flex: 1; padding: 8px; border-radius: 6px; cursor: pointer;
-  border: 1px solid ${({ $a }) => $a ? darkTheme.colors.primary : darkTheme.colors.border};
-  background: ${({ $a }) => $a ? darkTheme.colors.primary : 'transparent'};
-  color: ${({ $a }) => $a ? '#000' : darkTheme.colors.textMuted};
-  font-size: 11px; font-weight: 600;
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
+  flex: 1; padding: 8px 4px; border-radius: 6px;
+  border: 1px solid ${({ $a }) => $a ? '#30887e' : colors.border};
+  background: ${({ $a }) => $a ? '#163639' : 'transparent'};
+  color: ${({ $a }) => $a ? colors.primary : colors.textMuted};
+  font-size: 12px; font-weight: 600;
+  &:hover:not(:disabled) { border-color: ${colors.primary}; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
 `;
+
 export const StatusBox = styled.div<{ $tone: 'idle' | 'active' | 'done' }>`
-  padding: 10px; border-radius: 0 6px 6px 0; font-size: 11px; line-height: 1.6;
+  padding: 10px; border-radius: 0 6px 6px 0; font-size: 12px; line-height: 1.6;
   border-left: 3px solid ${({ $tone }) =>
-    $tone === 'done' ? darkTheme.colors.success :
-    $tone === 'active' ? darkTheme.colors.primary : darkTheme.colors.border};
-  background: rgba(0,212,255,0.08);
-  color: ${darkTheme.colors.text};
+    $tone === 'done' ? colors.success :
+    $tone === 'active' ? colors.primary : colors.border};
+  background: rgba(64,228,197,0.08);
+  color: ${colors.text};
 `;
 export const SectionTitle = styled.div`
-  font-size: 11px; font-weight: 600; color: ${darkTheme.colors.textMuted};
+  font-size: 12px; font-weight: 600; color: ${colors.textMuted};
   margin-top: 4px;
 `;
 export const ResultRow = styled.div`
   display: flex; justify-content: space-between; gap: 10px;
-  padding: 6px 0; font-size: 11px; color: ${darkTheme.colors.text};
-  border-bottom: 1px solid ${darkTheme.colors.border};
+  padding: 6px 0; font-size: 12px; color: ${colors.text};
+  border-bottom: 1px solid ${colors.border};
   span {
-    color: ${darkTheme.colors.primary}; font-weight: 600;
-    font-family: 'JetBrains Mono', monospace; text-align: right;
+    color: ${colors.primary}; font-weight: 600;
+    font-family: Consolas, monospace; text-align: right;
     word-break: break-all;
   }
 `;
 export const LogLine = styled.div`
-  font-family: 'JetBrains Mono', monospace; font-size: 10px; line-height: 1.8;
-  color: ${darkTheme.colors.textMuted};
+  font-family: Consolas, monospace; font-size: 12px; line-height: 1.8;
+  color: ${colors.textMuted};
 `;
 export const Placeholder = styled.div`
-  font-size: 11px; color: ${darkTheme.colors.textMuted}; padding: 8px 0;
+  font-size: 12px; color: ${colors.textMuted}; padding: 8px 0;
 `;
 
 /** 当前步骤的解说卡片：第 X / N 步 + 标题 + 说明 */
 export const StepNote = styled.div.attrs({ 'data-testid': 'step-note' })`
   margin-top: 4px; padding: 9px 10px; border-radius: 8px;
   background: rgba(0, 0, 0, 0.25);
-  border: 1px solid ${darkTheme.colors.border};
-  border-left: 3px solid ${darkTheme.colors.primary};
-  font-size: 10px; line-height: 1.6; color: ${darkTheme.colors.textMuted};
+  border: 1px solid ${colors.border};
+  border-left: 3px solid ${colors.primary};
+  font-size: 12px; line-height: 1.6; color: ${colors.textMuted};
 
   .step-count {
-    display: block; font-family: 'JetBrains Mono', monospace;
-    color: ${darkTheme.colors.primary}; margin-bottom: 4px;
+    display: block; font-family: Consolas, monospace;
+    color: ${colors.primary}; margin-bottom: 4px;
   }
   .step-label {
-    display: block; font-size: 11px; font-weight: 600;
-    color: ${darkTheme.colors.text}; margin-bottom: 3px;
+    display: block; font-size: 12px; font-weight: 600;
+    color: ${colors.text}; margin-bottom: 3px;
   }
   .step-detail { display: block; }
 `;

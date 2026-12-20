@@ -1,4 +1,6 @@
 ﻿import React, { useState } from 'react';
+import { Icon } from '@/components/Layout/Icon';
+import { Stage } from '@/components/Flow/Stage';
 import Header from '@/components/Layout/Header';
 import FlowCanvas from '@/components/Flow/FlowCanvas';
 import { TOPOLOGY_LINKS, TOPOLOGY_ZONES } from '@/services/protocols/topology';
@@ -40,7 +42,7 @@ const ArpVisualizer: React.FC = () => {
       <Header title="ARP 协议" />
       <Main>
         <Panel>
-          <PanelH>🎮 控制</PanelH>
+          <PanelH><Icon name="controls" />操作控制</PanelH>
           <PanelC>
             <Btn $v="accent" disabled={flow.status === 'playing'} onClick={start}>
               📣 发送 ARP 请求
@@ -86,15 +88,17 @@ const ArpVisualizer: React.FC = () => {
           </PanelC>
         </Panel>
 
-        <FlowCanvas
-          nodes={ARP_NODES}
-          packet={flow.packet}
-          zones={TOPOLOGY_ZONES.map(zone => ({ ...zone, active: zone.id === 'lan' && flow.status !== 'idle' }))}
-          links={TOPOLOGY_LINKS}
-        />
+        <Stage>
+          <FlowCanvas
+            nodes={ARP_NODES}
+            packet={flow.packet}
+            zones={TOPOLOGY_ZONES.map(zone => ({ ...zone, active: zone.id === 'lan' && flow.status !== 'idle' }))}
+            links={TOPOLOGY_LINKS}
+          />
+        </Stage>
 
         <Panel>
-          <PanelH>📄 ARP 缓存</PanelH>
+          <PanelH><Icon name="file" />ARP 缓存</PanelH>
           <PanelC>
             {done && result ? (
               <>

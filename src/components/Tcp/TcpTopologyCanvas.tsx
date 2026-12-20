@@ -7,8 +7,8 @@ import { TcpConnection, TcpConnectionState, NetworkPacket } from '@/types/networ
 
 /** 端点状态卡片：贴在主机 A / Web 服务器下方 */
 const StateCard = styled.div<{ $side: 'client' | 'server'; $active: boolean }>`
-    position: absolute; width: 150px; box-sizing: border-box;
-    transform: translate(-50%, -50%);
+    position: absolute; width: min(150px, 17cqw); box-sizing: border-box;
+    transform: translateX(-50%);
     padding: 8px 9px; border-radius: 10px; z-index: 14;
     background: rgba(10, 16, 30, 0.92);
     border: 1px solid ${({ $active, $side }) =>
@@ -151,7 +151,7 @@ const TcpTopologyCanvas: React.FC<TcpTopologyCanvasProps> = ({
             <StateCard
                 $side={side}
                 $active={active}
-                style={{ left: side === 'client' ? '10%' : '72%', top: '84%' }}
+                style={{ left: side === 'client' ? '10%' : '71%', bottom: '7%' }}
             >
                 <CardTitle>
                     {side === 'client' ? '💻 主机 A' : '🌐 Web 服务器'}

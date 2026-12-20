@@ -1,28 +1,26 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import Home from '@/containers/Home';
-import Simulation from '@/containers/Simulation';
-import ProtocolDetail from '@/containers/ProtocolDetail';
-import CongestionVisualizer from '@/components/CongestionControl/CongestionVisualizer';
-import HttpVisualizer from '@/components/Http/HttpVisualizer';
-import DnsVisualizer from '@/components/Dns/DnsVisualizer';
-import DhcpVisualizer from '@/components/Dhcp/DhcpVisualizer';
-import ArpVisualizer from '@/components/Arp/ArpVisualizer';
+
+const ProtocolRoutes = React.lazy(() => import('@/containers/ProtocolRoutes'));
 
 const App: React.FC = () => {
+  const { pathname, search } = useLocation();
+  React.useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname, search]);
+
   return (
     <ErrorBoundary>
       <div className="app">
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/protocol/tcp" element={<Simulation />} />
-          <Route path="/protocol/congestion" element={<CongestionVisualizer />} />
-          <Route path="/protocol/http" element={<HttpVisualizer />} />
-          <Route path="/protocol/dns" element={<DnsVisualizer />} />
-          <Route path="/protocol/dhcp" element={<DhcpVisualizer />} />
-          <Route path="/protocol/arp" element={<ArpVisualizer />} />
-          <Route path="/protocol/:id" element={<ProtocolDetail />} />
+          <Route path="/protocol/*" element={
+            <React.Suspense fallback={<div className="empty" role="status">正在加载实验…</div>}>
+              <ProtocolRoutes />
+            </React.Suspense>
+          } />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

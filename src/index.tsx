@@ -1,10 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
-import { store } from './store';
 import './assets/styles/index.css';
+import './assets/styles/lab.css';
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
@@ -15,10 +14,8 @@ const basename = __PUBLIC_PATH__.replace(/\/$/, '') || undefined;
 
 root.render(
   <React.StrictMode>
-    <Provider store={store}>
-      <BrowserRouter basename={basename}>
-        <App />
-      </BrowserRouter>
-    </Provider>
+    <BrowserRouter basename={basename}>
+      <App />
+    </BrowserRouter>
   </React.StrictMode>
 );

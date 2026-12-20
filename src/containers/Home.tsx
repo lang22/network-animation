@@ -1,255 +1,139 @@
-﻿import React, { FC } from 'react';
-import { Link } from 'react-router-dom';
-import styled from 'styled-components';
-import { darkTheme } from '@/styles/theme';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import Header from '@/components/Layout/Header';
+import { Icon } from '@/components/Layout/Icon';
+import NetworkScene from '@/components/Layout/NetworkScene';
+import { ProtocolId, ProtocolSketch } from '@/components/Layout/ProtocolSketch';
 
-const Container = styled.div`
-    min-height: 100vh;
-    background: linear-gradient(135deg, ${darkTheme.colors.background} 0%, ${darkTheme.colors.surface} 100%);
-    padding: 40px 20px;
-`;
-
-const Content = styled.div`
-    max-width: 1000px;
-    margin: 0 auto;
-`;
-
-const Title = styled.h1`
-    text-align: center;
-    font-size: 32px;
-    font-weight: 700;
-    margin: 0 0 8px 0;
-    background: linear-gradient(90deg, ${darkTheme.colors.text} 0%, ${darkTheme.colors.primary} 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-`;
-
-const Subtitle = styled.p`
-    text-align: center;
-    font-size: 16px;
-    color: ${darkTheme.colors.textMuted};
-    margin: 0 0 40px 0;
-`;
-
-const SectionTitle = styled.h2`
-    font-size: 18px;
-    font-weight: 600;
-    color: ${darkTheme.colors.text};
-    margin: 0 0 20px 0;
-    padding-bottom: 10px;
-    border-bottom: 2px solid ${darkTheme.colors.primary};
-    display: inline-block;
-`;
-
-const ProtocolGrid = styled.div`
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 20px;
-`;
-
-const ProtocolCard = styled(Link)`
-    display: block;
-    padding: 24px;
-    background: ${darkTheme.colors.surface};
-    border-radius: 12px;
-    border: 1px solid ${darkTheme.colors.border};
-    text-decoration: none;
-    color: inherit;
-    transition: all 0.3s ease;
-    position: relative;
-    overflow: hidden;
-
-    &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3px;
-        background: linear-gradient(90deg, ${darkTheme.colors.primary}, ${darkTheme.colors.secondary});
-        opacity: 0;
-        transition: opacity 0.3s ease;
-    }
-
-    &:hover {
-        transform: translateY(-4px);
-        border-color: ${darkTheme.colors.primary};
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(0, 212, 255, 0.1);
-
-        &::before {
-            opacity: 1;
-        }
-    }
-`;
-
-const CardIcon = styled.div`
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, ${darkTheme.colors.primary} 0%, ${darkTheme.colors.secondary} 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 24px;
-    margin-bottom: 16px;
-`;
-
-const CardTitle = styled.h3`
-    margin: 0 0 8px 0;
-    font-size: 18px;
-    font-weight: 600;
-    color: ${darkTheme.colors.text};
-`;
-
-const CardDescription = styled.p`
-    margin: 0;
-    font-size: 14px;
-    color: ${darkTheme.colors.textMuted};
-    line-height: 1.6;
-`;
-
-const CardBadge = styled.span<{ $available?: boolean }>`
-    display: inline-block;
-    margin-top: 12px;
-    padding: 4px 10px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 600;
-    background: ${({ $available }) =>
-        $available ? 'rgba(34, 197, 94, 0.15)' : 'rgba(249, 115, 22, 0.15)'};
-    color: ${({ $available }) =>
-        $available ? darkTheme.colors.success : darkTheme.colors.accent};
-    border: 1px solid ${({ $available }) =>
-        $available ? darkTheme.colors.success : darkTheme.colors.accent};
-`;
-
-const FeatureSection = styled.div`
-    margin-top: 40px;
-    padding: 24px;
-    background: ${darkTheme.colors.surface};
-    border-radius: 12px;
-    border: 1px solid ${darkTheme.colors.border};
-`;
-
-const FeatureList = styled.div`
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 16px;
-    margin-top: 16px;
-`;
-
-const FeatureItem = styled.div`
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px;
-    background: ${darkTheme.colors.surfaceLight};
-    border-radius: 8px;
-`;
-
-const FeatureIcon = styled.span`
-    font-size: 20px;
-`;
-
-const FeatureText = styled.span`
-    font-size: 14px;
-    color: ${darkTheme.colors.text};
-`;
-
-const protocols = [
-    {
-        id: 'tcp',
-        name: 'TCP/IP 协议',
-        description: '传输控制协议/互联网协议，三次握手、数据传输、四次挥手动画',
-        icon: '🔌',
-        available: true,
-        path: '/protocol/tcp'
-    },
-    {
-        id: 'congestion',
-        name: 'TCP 拥塞控制',
-        description: '慢启动、拥塞避免、快速恢复 — 滑动窗口与飞行小球可视化',
-        icon: '📶',
-        available: true,
-        path: '/protocol/congestion'
-    },
-    {
-        id: 'http',
-        name: 'HTTP 协议',
-        description: '超文本传输协议，用于在 Web 浏览器和服务器之间传输网页内容',
-        icon: '🌐',
-        available: true,
-        path: '/protocol/http'
-    },
-    {
-        id: 'dns',
-        name: 'DNS 协议',
-        description: '域名系统协议，将人类可读的域名转换为机器可读的 IP 地址',
-        icon: '📡',
-        available: true,
-        path: '/protocol/dns'
-    },
-    {
-        id: 'dhcp',
-        name: 'DHCP 协议',
-        description: '动态主机配置协议，自动分配 IP 地址给网络设备',
-        icon: '⚙️',
-        available: true,
-        path: '/protocol/dhcp'
-    },
-    {
-        id: 'arp',
-        name: 'ARP 协议',
-        description: '地址解析协议，在局域网内把 IP 地址解析成 MAC 地址',
-        icon: '📣',
-        available: true,
-        path: '/protocol/arp'
-    }
+const layers = ['全部协议', '应用层', '传输层', '链路层'];
+const protocols: { id: ProtocolId; title: string; description: string; layer: string; color: string }[] = [
+  { id: 'tcp', title: 'TCP 连接管理', description: '三次握手、数据传输与四次挥手', layer: '传输层', color: '#42e5cd' },
+  { id: 'congestion', title: 'TCP 拥塞控制', description: '慢启动、拥塞避免与快速恢复', layer: '传输层', color: '#b09aff' },
+  { id: 'http', title: 'HTTP 协议', description: '请求与响应、TLS 握手与多路复用', layer: '应用层', color: '#60adff' },
+  { id: 'dns', title: 'DNS 域名解析', description: '从域名到 IP 地址的递归查询与缓存', layer: '应用层', color: '#fbb86a' },
+  { id: 'dhcp', title: 'DHCP 地址分配', description: 'IP 地址的自动分配、续租与释放', layer: '应用层', color: '#fa92bb' },
+  { id: 'arp', title: 'ARP 地址解析', description: '通过广播查询 IP 地址对应的 MAC 地址', layer: '链路层', color: '#57d6fe' },
 ];
 
-const features = [
-    { icon: '🎬', text: '动画演示协议流程' },
-    { icon: '📦', text: '数据包详情查看' },
-    { icon: '⏱️', text: '时间线步骤指示' },
-    { icon: '📚', text: '协议栈可视化' },
-];
+const storageKey = 'netlab-favorites';
+function loadFavorites() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    return protocols.filter(p => Array.isArray(saved) && saved.includes(p.id)).map(p => p.id);
+  } catch {
+    return [];
+  }
+}
 
-const Home: FC = () => {
-    return (
-        <Container>
-            <Content>
-                <Title>Network Protocol Simulator</Title>
-                <Subtitle>交互式网络协议动画模拟器，帮助你理解协议工作原理</Subtitle>
+const Home = () => {
+  const [params] = useSearchParams();
+  const saved = params.get('view') === 'saved';
+  const [favorites, setFavorites] = useState(loadFavorites);
+  const [storageFailed, setStorageFailed] = useState(false);
+  const [layer, setLayer] = useState(layers[0]);
+  const [query, setQuery] = useState('');
+  const search = useRef<HTMLInputElement>(null);
 
-                <SectionTitle>可用协议</SectionTitle>
-                <ProtocolGrid>
-                    {protocols.map(protocol => (
-                        <ProtocolCard key={protocol.id} to={protocol.path}>
-                            <CardIcon>{protocol.icon}</CardIcon>
-                            <CardTitle>{protocol.name}</CardTitle>
-                            <CardDescription>{protocol.description}</CardDescription>
-                            <CardBadge $available={protocol.available}>
-                                {protocol.available ? '✅ 可用' : '🚧 开发中'}
-                            </CardBadge>
-                        </ProtocolCard>
-                    ))}
-                </ProtocolGrid>
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey &&
+        event.target !== search.current && !document.querySelector('dialog[open]')) {
+        event.preventDefault();
+        search.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', focusSearch);
+    return () => window.removeEventListener('keydown', focusSearch);
+  }, []);
 
-                <FeatureSection>
-                    <SectionTitle>功能特性</SectionTitle>
-                    <FeatureList>
-                        {features.map((feature, index) => (
-                            <FeatureItem key={index}>
-                                <FeatureIcon>{feature.icon}</FeatureIcon>
-                                <FeatureText>{feature.text}</FeatureText>
-                            </FeatureItem>
-                        ))}
-                    </FeatureList>
-                </FeatureSection>
-            </Content>
-        </Container>
-    );
+  useEffect(() => {
+    setLayer(layers[0]);
+    setQuery('');
+  }, [saved]);
+
+  const toggleFavorite = (id: ProtocolId) => {
+    const next = favorites.includes(id) ? favorites.filter(item => item !== id) : [...favorites, id];
+    setFavorites(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      setStorageFailed(false);
+    } catch {
+      setStorageFailed(true);
+    }
+  };
+
+  const catalog = protocols.filter(p => !saved || favorites.includes(p.id));
+  const matches = catalog.filter(p => (layer === layers[0] || layer === p.layer) &&
+    [p.title, p.description, p.layer, p.id].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+
+  return (
+    <div className="home">
+      <Header saved={saved} />
+      <main className="wrapper">
+        <section className="intro">
+          <div className="intro-copy">
+            <div className="eyebrow">{saved ? 'MY FAVORITES' : 'NETWORK PROTOCOL LAB'}</div>
+            <h1>{saved ? <>我的<span>收藏</span></> : <>网络协议<span>模拟器</span></>}</h1>
+            <p>{saved ? '快速访问你在此浏览器中收藏的协议实验。' : '通过交互式动画，直观理解网络协议的工作原理。'}</p>
+          </div>
+          <NetworkScene />
+        </section>
+        <div className="toolbar">
+          <div className="filters" role="group" aria-label="协议层筛选">
+            {layers.map((item, index) =>
+              <button key={item} aria-pressed={layer === item} onClick={() => setLayer(item)}>
+                {item}{index === 0 && <span>{catalog.length}</span>}
+              </button>
+            )}
+          </div>
+          <div className="search">
+            <Icon name="search" size={19} />
+            <input ref={search} aria-label="搜索协议" placeholder="搜索协议..." value={query}
+              onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') setQuery(''); }} />
+            {query ? <button aria-label="清空搜索" onClick={() => { setQuery(''); search.current?.focus(); }}>
+              <Icon name="close" />
+            </button> : <kbd>/</kbd>}
+          </div>
+        </div>
+        {storageFailed && <p role="alert">浏览器存储不可用，离开首页后收藏更改将丢失。</p>}
+        <section className="protocols" aria-label="协议实验">
+          {matches.map(p => {
+            const favorite = favorites.includes(p.id);
+            return (
+              <article key={p.id} className="protocol" style={{ '--tint': p.color } as React.CSSProperties}>
+                <h2>
+                  <span className="tile"><Icon name={p.id} size={23} /></span>
+                  <Link to={`/protocol/${p.id}`} state={{ fromFavorites: saved }}>{p.title}</Link>
+                </h2>
+                <button className="favorite" aria-label={`${favorite ? '取消收藏' : '收藏'}${p.title}`}
+                  aria-pressed={favorite} onClick={() => toggleFavorite(p.id)}>
+                  <Icon name="star" filled={favorite} size={20} />
+                </button>
+                <p>{p.description}</p>
+                <div className="preview"><ProtocolSketch id={p.id} /></div>
+                <footer>
+                  <span><Icon name="layers" size={16} />{p.layer}</span>
+                  <span className="enter">开始模拟 <Icon name="arrow" size={17} /></span>
+                </footer>
+              </article>
+            );
+          })}
+        </section>
+        {!matches.length && (
+          <div className="empty" role="status">
+            {catalog.length === 0 ? <>
+              <p>还没有收藏的实验，点击协议卡片上的星标即可收藏。</p>
+              <Link to="/">浏览全部实验</Link>
+            </> : <>
+              <p>没有匹配的协议实验</p>
+              <button onClick={() => { setLayer(layers[0]); setQuery(''); }}>清除筛选</button>
+            </>}
+          </div>
+        )}
+      </main>
+    </div>
+  );
 };
 
 export default Home;

@@ -7,21 +7,20 @@
 body {
   margin: 0;
   padding: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  background-color: #0a0e17;
-  color: #e2e8f0;
+  background-color: #090f19;
+  color: #edf3fa;
 }
 
 .app {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #0a0e17;
+  background-color: #090f19;
 }
 
 /* 滚动条样式 */
@@ -31,33 +30,33 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #141b2d;
+  background: #111b29;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2d3748;
+  background: #243346;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #374151;
+  background: #394963;
 }
 
 /* 选中文本样式 */
 ::selection {
-  background: rgba(0, 212, 255, 0.3);
-  color: #e2e8f0;
+  background: rgba(64, 228, 197, 0.3);
+  color: #edf3fa;
 }
 
 /* 链接样式 */
 a {
-  color: #00d4ff;
+  color: #40e4c5;
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
 a:hover {
-  color: #38bdf8;
+  color: #6aebdb;
 }
 
 /* 按钮基础样式 */
@@ -72,9 +71,9 @@ button {
 /* 输入框样式 */
 input, textarea, select {
   font-family: inherit;
-  background-color: #1e2742;
-  border: 1px solid #2d3748;
-  color: #e2e8f0;
+  background-color: #1c293a;
+  border: 1px solid #243346;
+  color: #edf3fa;
   border-radius: 4px;
   padding: 8px 12px;
   outline: none;
@@ -82,24 +81,24 @@ input, textarea, select {
 }
 
 input:focus, textarea:focus, select:focus {
-  border-color: #00d4ff;
-  box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.2);
+  border-color: #40e4c5;
+  box-shadow: 0 0 0 2px rgba(64, 228, 197, 0.2);
 }
 
 /* 代码字体 */
 code, pre {
   font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-  background-color: #141b2d;
+  background-color: #111b29;
   border-radius: 4px;
 }
 
 /* 动画关键帧 */
 @keyframes glow-pulse {
   0%, 100% {
-    box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+    box-shadow: 0 0 20px rgba(64, 228, 197, 0.3);
   }
   50% {
-    box-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
+    box-shadow: 0 0 30px rgba(64, 228, 197, 0.5);
   }
 }
 

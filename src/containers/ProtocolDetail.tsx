@@ -1,5 +1,5 @@
 import React, { FC } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 
 const Container = styled.div`
@@ -11,16 +11,16 @@ const Container = styled.div`
 const Header = styled.div`
   margin-bottom: 30px;
   padding-bottom: 15px;
-  border-bottom: 2px solid #eee;
+  border-bottom: 2px solid #243346;
 `;
 
 const Title = styled.h1`
-  color: #333;
+  color: #edf3fa;
   margin: 0;
 `;
 
 const Description = styled.p`
-  color: #666;
+  color: #b5c2d3;
   font-size: 18px;
   margin: 10px 0 0 0;
 `;
@@ -30,14 +30,14 @@ const Section = styled.section`
 `;
 
 const SectionTitle = styled.h2`
-  color: #2196F3;
-  border-left: 4px solid #2196F3;
+  color: #40e4c5;
+  border-left: 4px solid #40e4c5;
   padding-left: 15px;
   margin: 0 0 15px 0;
 `;
 
 const Content = styled.div`
-  background-color: #f9f9f9;
+  background-color: #111b29;
   padding: 20px;
   border-radius: 8px;
   line-height: 1.6;
@@ -127,7 +127,7 @@ const ProtocolDetail: FC = () => {
         <Title>{protocolInfo.name}</Title>
         {protocolInfo.fullName && <Description>{protocolInfo.fullName}</Description>}
       </Header>
-      
+
       <Section>
         <SectionTitle>协议简介</SectionTitle>
         <Content>
@@ -135,7 +135,7 @@ const ProtocolDetail: FC = () => {
           {protocolInfo.purpose && <p><strong>用途：</strong>{protocolInfo.purpose}</p>}
         </Content>
       </Section>
-      
+
       {protocolInfo.features.length > 0 && (
         <Section>
           <SectionTitle>主要特点</SectionTitle>
@@ -148,7 +148,7 @@ const ProtocolDetail: FC = () => {
           </Content>
         </Section>
       )}
-      
+
       {protocolInfo.requestResponseCycle && protocolInfo.requestResponseCycle.length > 0 && (
         <Section>
           <SectionTitle>工作流程</SectionTitle>
@@ -161,26 +161,11 @@ const ProtocolDetail: FC = () => {
           </Content>
         </Section>
       )}
-      
+
       <Section>
         <SectionTitle>模拟演示</SectionTitle>
         <Content>
-          <p>此协议的动画模拟功能正在开发中...</p>
-          <p>点击下方按钮返回首页选择TCP/IP协议进行演示：</p>
-          <button 
-            onClick={() => window.history.back()} 
-            style={{
-              padding: '10px 20px',
-              backgroundColor: '#2196F3',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              marginTop: '10px'
-            }}
-          >
-            返回首页
-          </button>
+          <Link to="/">返回首页，选择可用的协议实验</Link>
         </Content>
       </Section>
     </Container>

@@ -2,14 +2,14 @@
 export const darkTheme = {
   colors: {
     // 背景色
-    background: '#0a0e17',
-    surface: '#141b2d',
-    surfaceLight: '#1e2742',
-    surfaceHover: '#252f47',
+    background: '#090f19',
+    surface: '#111b29',
+    surfaceLight: '#1c293a',
+    surfaceHover: '#263548',
 
     // 主色调
-    primary: '#00d4ff',
-    primaryLight: '#38bdf8',
+    primary: '#40e4c5',
+    primaryLight: '#6aebdb',
     primaryDark: '#0891b2',
 
     // 辅助色
@@ -23,17 +23,17 @@ export const darkTheme = {
     error: '#ef4444',
 
     // 文字
-    text: '#e2e8f0',
-    textMuted: '#64748b',
-    textLight: '#94a3b8',
+    text: '#edf3fa',
+    textMuted: '#98a9bc',
+    textLight: '#b5c2d3',
 
     // 边框
-    border: '#2d3748',
-    borderLight: '#374151',
+    border: '#243346',
+    borderLight: '#394963',
 
     // 发光效果
-    glow: 'rgba(0, 212, 255, 0.5)',
-    glowStrong: 'rgba(0, 212, 255, 0.8)',
+    glow: 'rgba(64, 228, 197, 0.5)',
+    glowStrong: 'rgba(64, 228, 197, 0.8)',
   },
 
   // 数据包颜色配置
@@ -57,9 +57,9 @@ export const darkTheme = {
       text: '#000',
     },
     DATA: {
-      from: '#00d4ff',
-      to: '#38bdf8',
-      glow: 'rgba(0, 212, 255, 0.6)',
+      from: '#40e4c5',
+      to: '#6aebdb',
+      glow: 'rgba(64, 228, 197, 0.6)',
       text: '#fff',
     },
     FIN: {
@@ -96,8 +96,8 @@ export const darkTheme = {
     sm: '0 1px 2px rgba(0, 0, 0, 0.3)',
     md: '0 4px 6px rgba(0, 0, 0, 0.4)',
     lg: '0 10px 15px rgba(0, 0, 0, 0.5)',
-    glow: '0 0 20px rgba(0, 212, 255, 0.3)',
-    glowStrong: '0 0 30px rgba(0, 212, 255, 0.5)',
+    glow: '0 0 20px rgba(64, 228, 197, 0.3)',
+    glowStrong: '0 0 30px rgba(64, 228, 197, 0.5)',
   },
 
   // 边框半径

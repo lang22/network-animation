@@ -27,7 +27,7 @@ describe('DhcpVisualizer', () => {
     renderPage();
 
     expect(screen.getByText('DHCP 协议')).toBeInTheDocument();
-    expect(screen.getByText('📄 租约信息')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '租约信息' })).toBeInTheDocument();
     expect(screen.getByText(/INIT/)).toBeInTheDocument();
     expect(screen.getByText(/BOUND/)).toBeInTheDocument();
   });

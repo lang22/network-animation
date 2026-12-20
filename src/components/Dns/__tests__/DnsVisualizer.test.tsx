@@ -27,7 +27,7 @@ describe('DnsVisualizer', () => {
     renderPage();
 
     expect(screen.getByText('DNS 协议')).toBeInTheDocument();
-    expect(screen.getByText('📄 解析结果')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '解析结果' })).toBeInTheDocument();
     expect(screen.getByText(/点击「开始解析」/)).toBeInTheDocument();
   });
 

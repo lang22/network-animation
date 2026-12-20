@@ -1,12 +1,14 @@
 ﻿import React, { useState } from 'react';
 import styled from 'styled-components';
+import { Icon } from '@/components/Layout/Icon';
+import { Stage } from '@/components/Flow/Stage';
 import Header from '@/components/Layout/Header';
 import FlowCanvas from '@/components/Flow/FlowCanvas';
 import { TOPOLOGY_LINKS, TOPOLOGY_ZONES } from '@/services/protocols/topology';
 import { useStepFlow } from '@/hooks/useStepFlow';
 import {
   DHCP_LEASE, DHCP_NODES, DHCP_STATES, buildDhcpExchange, buildDhcpRelease,
-  buildDhcpRenew, dhcpStateAt,
+  buildDhcpRenew,
 } from '@/services/protocols/dhcpService';
 import {
   Page, Main, Panel, PanelH, PanelC, Btn, FieldLabel, Row, ChoiceBtn,
@@ -58,7 +60,7 @@ const DhcpVisualizer: React.FC = () => {
       <Header title="DHCP 协议" />
       <Main>
         <Panel>
-          <PanelH>🎮 控制</PanelH>
+          <PanelH><Icon name="controls" />操作控制</PanelH>
           <PanelC>
             <Btn $v="accent" disabled={flow.status === 'playing'} onClick={start}>
               📡 开始获取地址
@@ -91,15 +93,17 @@ const DhcpVisualizer: React.FC = () => {
           </PanelC>
         </Panel>
 
-        <FlowCanvas
-          nodes={DHCP_NODES}
-          packet={flow.packet}
-          zones={TOPOLOGY_ZONES.map(zone => ({ ...zone, active: zone.id === 'lan' && flow.status !== 'idle' }))}
-          links={TOPOLOGY_LINKS}
-        />
+        <Stage>
+          <FlowCanvas
+            nodes={DHCP_NODES}
+            packet={flow.packet}
+            zones={TOPOLOGY_ZONES.map(zone => ({ ...zone, active: zone.id === 'lan' && flow.status !== 'idle' }))}
+            links={TOPOLOGY_LINKS}
+          />
+        </Stage>
 
         <Panel>
-          <PanelH>📄 租约信息</PanelH>
+          <PanelH><Icon name="file" />租约信息</PanelH>
           <PanelC>
             <SectionTitle>状态机</SectionTitle>
             {DHCP_STATES.map((state, index) => {

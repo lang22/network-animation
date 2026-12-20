@@ -8,7 +8,7 @@ const ErrorContainer = styled.div`
   justify-content: center;
   min-height: 100vh;
   padding: 20px;
-  background-color: #f5f5f5;
+  background-color: #090f19;
 `;
 
 const ErrorTitle = styled.h1`
@@ -17,28 +17,28 @@ const ErrorTitle = styled.h1`
 `;
 
 const ErrorMessage = styled.p`
-  color: #666;
+  color: #b5c2d3;
   text-align: center;
   max-width: 600px;
   line-height: 1.6;
 `;
 
 const ErrorDetails = styled.pre`
-  background-color: #fff;
+  background-color: #111b29;
   padding: 20px;
   border-radius: 8px;
-  border: 1px solid #ddd;
-  max-width: 800px;
+  border: 1px solid #243346;
+  max-width: min(800px, 100%);
   overflow-x: auto;
   font-size: 12px;
-  color: #333;
+  color: #edf3fa;
 `;
 
 const RetryButton = styled.button`
   margin-top: 20px;
   padding: 12px 24px;
-  background-color: #2196f3;
-  color: white;
+  background-color: #40e4c5;
+  color: #062d2b;
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -46,7 +46,7 @@ const RetryButton = styled.button`
   transition: background-color 0.3s ease;
 
   &:hover {
-    background-color: #1976d2;
+    background-color: #6aebdb;
   }
 `;
 

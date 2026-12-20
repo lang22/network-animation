@@ -33,7 +33,7 @@ describe('HttpVisualizer', () => {
     renderPage();
 
     expect(screen.getByText('HTTP 协议')).toBeInTheDocument();
-    expect(screen.getByText('📄 报文详情')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '报文详情' })).toBeInTheDocument();
     expect(screen.getByText(/流（stream）/)).toBeInTheDocument();
     expect(screen.getAllByText('（尚未发送）').length).toBeGreaterThan(0);
   });
