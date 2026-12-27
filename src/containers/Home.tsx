@@ -70,11 +70,28 @@ const Home = () => {
     <div className="home">
       <Header saved={saved} />
       <main className="wrapper">
-        <section className="intro">
+        <section className={saved ? 'intro' : 'intro featured-visit'}>
           <div className="intro-copy">
-            <div className="eyebrow">{saved ? 'MY FAVORITES' : 'NETWORK PROTOCOL LAB'}</div>
-            <h1>{saved ? <>我的<span>收藏</span></> : <>网络协议<span>模拟器</span></>}</h1>
-            <p>{saved ? '快速访问你在此浏览器中收藏的协议实验。' : '通过交互式动画，直观理解网络协议的工作原理。'}</p>
+            {saved ? (
+              <>
+                <div className="eyebrow">MY FAVORITES</div>
+                <h1>我的<span>收藏</span></h1>
+                <p>快速访问你在此浏览器中收藏的协议实验。</p>
+              </>
+            ) : (
+              <>
+                <div className="eyebrow">网络协议模拟器 · V2.0</div>
+                <h1 id="visit-title" aria-label="访问网站全过程">访问网站<span>全过程</span></h1>
+                <p id="visit-summary">从输入网址到页面渲染，跟着数据包看懂每一步。</p>
+                <Link to="/protocol/visit" className="visit-entry" aria-labelledby="visit-title visit-action"
+                  aria-describedby="visit-summary">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M5 4a1.5 1.5 0 0 1 2.3-1.27l13 8a1.5 1.5 0 0 1 0 2.54l-13 8A1.5 1.5 0 0 1 5 20Z" />
+                  </svg>
+                  <span id="visit-action">开始综合实验</span>
+                </Link>
+              </>
+            )}
           </div>
           <NetworkScene />
         </section>

@@ -15,6 +15,15 @@ const renderCatalog = (path = '/') => render(
 
 beforeEach(() => localStorage.clear());
 
+it('首页突出综合实验，收藏页仅展示用户收藏的实验', () => {
+  renderCatalog();
+  const entry = { name: /访问网站全过程.*开始综合实验/ };
+  expect(screen.getByRole('heading', { level: 1, name: /访问网站.*全过程/ })).toBeVisible();
+  expect(screen.getByRole('link', entry)).toHaveAttribute('href', '/protocol/visit');
+  fireEvent.click(screen.getByRole('link', { name: '我的收藏' }));
+  expect(screen.queryByRole('link', entry)).toBeNull();
+});
+
 it('联合筛选协议层与关键词，支持快捷键和重置', () => {
   renderCatalog();
   expect(screen.getAllByRole('article')).toHaveLength(6);

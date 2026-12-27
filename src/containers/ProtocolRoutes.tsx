@@ -9,10 +9,13 @@ import HttpVisualizer from '@/components/Http/HttpVisualizer';
 import DnsVisualizer from '@/components/Dns/DnsVisualizer';
 import DhcpVisualizer from '@/components/Dhcp/DhcpVisualizer';
 import ArpVisualizer from '@/components/Arp/ArpVisualizer';
+import VisitVisualizer from '@/components/Visit/VisitVisualizer';
+import '@/assets/styles/visit.css';
 
 const ProtocolRoutes = () => (
   <Provider store={store}>
     <Routes>
+      <Route path="visit" element={<VisitVisualizer />} />
       <Route path="tcp" element={<Simulation />} />
       <Route path="congestion" element={<CongestionVisualizer />} />
       <Route path="http" element={<HttpVisualizer />} />

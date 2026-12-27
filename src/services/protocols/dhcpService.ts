@@ -22,9 +22,7 @@ export const DHCP_LEASE: DhcpLease = {
 };
 
 /** DORA 四步脚本：Discover / Offer / Request / ACK */
-export function buildDhcpExchange(): FlowStep[] {
-  const lease = DHCP_LEASE;
-
+export function buildDhcpExchange(lease = DHCP_LEASE): FlowStep[] {
   return [
     {
       id: 'discover',

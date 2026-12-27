@@ -26,12 +26,13 @@ export function buildDnsLookup(domain: string, type: DnsRecordType = 'A'): {
   answer: DnsAnswer;
 } {
   const value = ANSWERS[type];
+  const suffix = '.' + domain.split('.').pop();
   const answer: DnsAnswer = {
     domain,
     type,
     value,
     ttl: 3600,
-    authoritative: 'ns1.example.com',
+    authoritative: 'ns1.' + domain,
   };
 
   const steps: FlowStep[] = [
@@ -46,28 +47,28 @@ export function buildDnsLookup(domain: string, type: DnsRecordType = 'A'): {
       id: 'ask-root',
       from: 'localDns',
       to: 'rootDns',
-      label: '问根：.com 的 NS',
+      label: `问根：${suffix} 的 NS`,
       detail: '本地缓存未命中，从根服务器开始自上而下找',
     },
     {
       id: 'root-answer',
       from: 'rootDns',
       to: 'localDns',
-      label: '返回 .com NS',
-      detail: 'a.gtld-servers.net、b.gtld-servers.net 等 13 组',
+      label: `返回 ${suffix} NS`,
+      detail: '根服务器向递归解析器返回对应顶级域的名称服务器。',
     },
     {
       id: 'ask-tld',
       from: 'localDns',
       to: 'tldDns',
-      label: `问 .com：${domain} 的 NS`,
+      label: `问 ${suffix}：${domain} 的 NS`,
       detail: '顶级域服务器知道谁管理这个域名',
     },
     {
       id: 'tld-answer',
       from: 'tldDns',
       to: 'localDns',
-      label: '返回 ns1.example.com',
+      label: `返回 ${answer.authoritative}`,
       detail: '拿到域名的权威服务器地址',
     },
     {
